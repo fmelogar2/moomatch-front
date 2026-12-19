@@ -1,0 +1,167 @@
+import { readFile } from 'node:fs/promises';
+import writeXlsxFile from 'write-excel-file/node';
+import { expect, test } from './support/fixtures';
+
+const HEADER =
+  'identifier,registration_name,date_of_birth,objective,STATURE,fat_percent,reproductive_status';
+
+function csvFile(name: string, text: string) {
+  return { name, mimeType: 'text/csv', buffer: Buffer.from(text, 'utf-8') };
+}
+
+test.describe('Bulk cow import', () => {
+  test.beforeEach(async ({ adminPage: page }) => {
+    await page.goto('/cows/import');
+    await expect(page.getByRole('heading', { name: 'Bulk Cow Import', level: 1 })).toBeVisible();
+  });
+
+  test('imports every row of a clean CSV', async ({ adminPage: page }) => {
+    await page
+      .locator('#cow-import-file')
+      .setInputFiles(
+        csvFile(
+          'herd.csv',
+          `${HEADER}\nCO 1,Luna,2021-03-15,TPI,6,3.8,PREGNANT\nCO 2,Estrella,15/04/2020,MILK,7,4.1,OPEN\n`,
+        ),
+      );
+
+    const summary = page.getByTestId('import-summary');
+    await expect(summary).toContainText('2 rows');
+    await expect(summary).toContainText('2 valid');
+    await expect(summary).toContainText('0 with errors');
+
+    await page.getByRole('button', { name: 'Import 2 Valid Cows' }).click();
+
+    await expect(page.getByRole('status')).toContainText('2 cows imported');
+    await page.getByRole('link', { name: 'Go to Herds' }).click();
+    await expect(page).toHaveURL(/\/herds$/);
+  });
+
+  test('shows per-row errors and imports only the valid rows', async ({ adminPage: page }) => {
+    await page
+      .locator('#cow-import-file')
+      .setInputFiles(
+        csvFile(
+          'with-errors.csv',
+          `${HEADER},color\nCO 1,Luna,2021-03-15,TPI,6,3.8,PREGNANT,black\n,NoId,,,,,,\nCO 3,Mala,31/02/2021,BEEF,12,abc,OPEN,white\nco 1,Dup,,,,,,\n`,
+        ),
+      );
+
+    const summary = page.getByTestId('import-summary');
+    await expect(summary).toContainText('4 rows');
+    await expect(summary).toContainText('1 valid');
+    await expect(summary).toContainText('3 with errors');
+    await expect(page.getByText('Ignored columns (not recognized): color')).toBeVisible();
+
+    const rows = page.getByTestId('import-rows');
+    await expect(rows).toContainText('identifier: required.');
+    await expect(rows).toContainText("date_of_birth: '31/02/2021' is not a valid date");
+    await expect(rows).toContainText(
+      "objective: 'BEEF' is not one of TPI, FERTILITY, HEALTH, MILK, SHOW.",
+    );
+    await expect(rows).toContainText("STATURE: '12' must be between 1 and 9.");
+    await expect(rows).toContainText("fat_percent: 'abc' is not a number.");
+    await expect(rows).toContainText('identifier: duplicated, first seen in row 2.');
+
+    await page.getByRole('button', { name: 'Import 1 Valid Cows' }).click();
+
+    await expect(page.getByRole('status')).toContainText('1 cows imported');
+    await expect(page.getByText('3 rows with errors were skipped.')).toBeVisible();
+  });
+
+  test('accepts a Spanish-locale CSV (semicolons, decimal comma, Spanish headers)', async ({
+    adminPage: page,
+  }) => {
+    await page
+      .locator('#cow-import-file')
+      .setInputFiles(
+        csvFile(
+          'rebano.csv',
+          '\uFEFFIdentificación;Fecha Nacimiento;Grasa;Estado Reproductivo\nCO 10;01/02/2022;3,9;preñada\nCO 11;02/02/2022;4,0;bred\n',
+        ),
+      );
+
+    const rows = page.getByTestId('import-rows');
+    await expect(rows).toContainText("reproductive_status: 'preñada' is not one of");
+    await expect(page.getByTestId('import-summary')).toContainText('1 valid');
+  });
+
+  test('reads an Excel (.xlsx) file', async ({ adminPage: page }) => {
+    const buffer = await writeXlsxFile(
+      [
+        [{ value: 'identifier' }, { value: 'date_of_birth' }, { value: 'lactation_number' }],
+        [
+          { value: 'CO 20' },
+          { value: new Date(Date.UTC(2021, 2, 15)), type: Date, format: 'yyyy-mm-dd' },
+          { value: 2 },
+        ],
+        [{ value: 'CO 21' }, { value: '2020-01-10' }, { value: 3 }],
+      ],
+      {},
+    ).toBuffer();
+
+    await page.locator('#cow-import-file').setInputFiles({
+      name: 'herd.xlsx',
+      mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      buffer,
+    });
+
+    await expect(page.getByTestId('import-summary')).toContainText('2 valid');
+    await expect(page.getByTestId('import-rows')).toContainText('CO 20');
+  });
+
+  test('rejects a file without an identifier column', async ({ adminPage: page }) => {
+    await page
+      .locator('#cow-import-file')
+      .setInputFiles(csvFile('bad.csv', 'nombre,raza\nLuna,Holstein\n'));
+
+    await expect(page.getByRole('alert')).toContainText("The file has no 'identifier' column");
+    await expect(page.getByRole('button', { name: 'Import 0 Valid Cows' })).toBeDisabled();
+  });
+
+  test('rejects unsupported file types', async ({ adminPage: page }) => {
+    await page
+      .locator('#cow-import-file')
+      .setInputFiles({
+        name: 'herd.pdf',
+        mimeType: 'application/pdf',
+        buffer: Buffer.from('%PDF'),
+      });
+
+    await expect(page.getByRole('alert')).toContainText('Could not read herd.pdf');
+  });
+
+  test('downloads a CSV template that imports cleanly', async ({ adminPage: page }) => {
+    const downloadPromise = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'CSV Template' }).click();
+    const download = await downloadPromise;
+
+    expect(download.suggestedFilename()).toBe('moomatch-cows-template.csv');
+    const text = await readFile(await download.path(), 'utf-8');
+    expect(text.replace(/^\uFEFF/, '').split('\r\n')[0]).toMatch(
+      /^identifier,registration_name,date_of_birth,objective,STATURE,/,
+    );
+
+    await page.locator('#cow-import-file').setInputFiles(csvFile('template.csv', text));
+    await expect(page.getByTestId('import-summary')).toContainText('1 valid');
+  });
+
+  test('downloads an Excel template', async ({ adminPage: page }) => {
+    const downloadPromise = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Excel Template' }).click();
+    const download = await downloadPromise;
+
+    expect(download.suggestedFilename()).toBe('moomatch-cows-template.xlsx');
+  });
+
+  test('lists the accepted columns on demand', async ({ adminPage: page }) => {
+    await page.getByRole('button', { name: 'Show Columns' }).click();
+
+    const table = page.getByTestId('format-columns');
+    await expect(table).toContainText('identifier');
+    await expect(table).toContainText('fecha_nacimiento');
+    await expect(table).toContainText(
+      'CURRENT_TEST_DAY | LACTATION_AVERAGE | MATURE_EQUIVALENT_305D',
+    );
+  });
+});

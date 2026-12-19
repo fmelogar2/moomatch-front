@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { AuthService, MoomatchUserProfile } from '../../../core/auth.service';
 import { Farm, FarmService } from '../../../core/farm.service';
@@ -82,5 +82,17 @@ describe('AppShellComponent', () => {
 
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('[title]')).toBeNull();
+  });
+
+  it('signs out and returns to the login screen on logout', async () => {
+    const fixture = TestBed.createComponent(AppShellComponent);
+    const router = TestBed.inject(Router);
+    const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+    const auth = TestBed.inject(AuthService) as unknown as { signOut: ReturnType<typeof vi.fn> };
+
+    await fixture.componentInstance.logout();
+
+    expect(auth.signOut).toHaveBeenCalled();
+    expect(navigate).toHaveBeenCalledWith('/login');
   });
 });

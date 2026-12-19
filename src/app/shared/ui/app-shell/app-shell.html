@@ -60,7 +60,7 @@
             <p class="text-body-sm truncate">{{ p.email }}</p>
             <p class="text-label-caps text-on-primary-container uppercase">{{ p.role }}</p>
           </div>
-          <button type="button" (click)="logout()" class="text-on-primary-container hover:text-on-primary" [title]="'nav.logout' | transloco">
+          <button type="button" (click)="logout()" class="text-on-primary-container hover:text-on-primary" [title]="'nav.logout' | transloco" [attr.aria-label]="'nav.logout' | transloco">
             <span class="material-symbols-outlined text-[20px]">logout</span>
           </button>
         </div>
@@ -73,3 +73,4 @@
     <router-outlet />
   </main>
 </div>
+<app-confirm-dialog-host />

@@ -1,6 +1,6 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { TranslocoModule } from '@jsverse/transloco';
 import { TraitSliderComponent } from '../../shared/ui/trait-slider/trait-slider';
 import {
@@ -50,7 +50,7 @@ const CATEGORY_LABEL_KEY: Record<TraitCategory, string> = {
 @Component({
   selector: 'app-cow-intake',
   standalone: true,
-  imports: [TranslocoModule, FormsModule, TraitSliderComponent],
+  imports: [TranslocoModule, FormsModule, RouterLink, TraitSliderComponent],
   templateUrl: './cow-intake.html',
 })
 export class CowIntakeComponent implements OnInit {

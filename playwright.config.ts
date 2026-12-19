@@ -1,11 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 
 /**
- * E2E flows exercised here are limited to what's safely automatable without a real Firebase
- * project/backend stack: the login screen's own rendering/validation/error-mapping, and the
- * auth-guard's redirect-to-login behavior. A signed-in flow (dashboard, herd management, etc.)
- * would need either a Firebase Auth emulator or seeded test credentials plus the full backend
- * stack running — see README.md #Testing for how to extend this once that's set up.
+ * Signed-in flows run against a faked Firebase Auth + API (see e2e/support/fixtures.ts), so the
+ * whole suite needs only `ng serve` — no Firebase test account and no backend.
  */
 export default defineConfig({
   testDir: './e2e',
@@ -15,6 +12,7 @@ export default defineConfig({
   reporter: process.env.CI ? 'github' : 'list',
   use: {
     baseURL: 'http://localhost:4200',
+    locale: 'en-US',
     trace: 'on-first-retry',
   },
   projects: [

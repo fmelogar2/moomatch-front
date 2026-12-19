@@ -5,6 +5,9 @@
       <p class="font-body-md text-body-md text-on-surface-variant">{{ 'cowIntake.subtitle' | transloco }}</p>
     </div>
     <div class="flex gap-md">
+      <a routerLink="/cows/import" class="px-md py-sm font-label-caps text-label-caps text-primary border border-outline rounded hover:bg-surface-container-low transition-colors flex items-center gap-xs">
+        <span class="material-symbols-outlined text-[18px]">upload_file</span>{{ 'cowIntake.importFromFile' | transloco }}
+      </a>
       <button type="button" (click)="discardDraft()" class="px-md py-sm font-label-caps text-label-caps text-primary border border-outline rounded hover:bg-surface-container-low transition-colors">
         {{ 'cowIntake.discardDraft' | transloco }}
       </button>

@@ -1,0 +1,78 @@
+# Formato de carga masiva de vacas (CSV / Excel)
+
+Pantalla: **Cow Intake → Importar archivo** (`/cows/import`). La definición en código está en
+`src/app/features/cow-import/cow-import.format.ts`; si cambias una, cambia la otra.
+
+## Reglas generales
+
+- Archivo `.csv` (o `.txt`) o `.xlsx`. En Excel se lee **la primera hoja**.
+- **Una fila por vaca**. La primera fila (no vacía) son los encabezados. Las filas vacías se ignoran.
+- El orden de las columnas no importa. Las columnas desconocidas se ignoran (se muestran como aviso).
+- Los encabezados se comparan sin distinguir mayúsculas, tildes, espacios ni guiones:
+  `Fecha de Nacimiento`, `fecha_nacimiento` y `FECHA-NACIMIENTO` son lo mismo. Cada columna acepta
+  el nombre canónico (inglés) o su alias en español.
+- CSV: separador `,` o `;` (se detecta solo, así funciona el CSV de Excel en español), UTF-8, con o sin BOM.
+- Decimales con punto o coma (`3.8` o `3,8`). No uses separador de miles.
+- Fechas: `AAAA-MM-DD` o `DD/MM/AAAA` (también `DD-MM-AAAA`). En Excel también sirven las celdas con formato fecha.
+- Opciones (objetivo, estado, etc.): el código en inglés, sin importar mayúsculas (`pregnant` = `PREGNANT`).
+- Solo `identifier` es obligatoria. Lo que quede en blanco toma el valor por defecto.
+- La identificación no se puede repetir dentro del archivo (sin distinguir mayúsculas).
+- Las filas con errores se muestran con su número de fila y **se omiten**. Las válidas se importan.
+- Los **eventos de salud no se importan** (son varios por vaca); regístralos desde el ingreso manual.
+
+## Columnas
+
+| Columna | Alias en español | Tipo | Valores / rango | Por defecto |
+| --- | --- | --- | --- | --- |
+| `identifier` * | `identificacion`, `id`, `arete`, `ear_tag` | texto | único en el archivo | — |
+| `registration_name` | `nombre_registro`, `nombre` | texto | | vacío |
+| `date_of_birth` | `fecha_nacimiento` | fecha | | vacío |
+| `objective` | `objetivo` | opción | `TPI`, `FERTILITY`, `HEALTH`, `MILK`, `SHOW` | `TPI` |
+| `STATURE` | `estatura` | rasgo | entero 1–9 | 5 |
+| `CHEST_WIDTH` | `ancho_pecho`, `ancho_de_pecho` | rasgo | entero 1–9 | 5 |
+| `BODY_DEPTH` | `profundidad_corporal` | rasgo | entero 1–9 | 5 |
+| `RUMP_ANGLE` | `angulo_grupa` | rasgo | entero 1–9 | 5 |
+| `RIB_STRUCTURE` | `estructura_costillas`, `angulosidad` | rasgo | entero 1–9 | 5 |
+| `FOOT_ANGLE` | `angulo_pezuna` | rasgo | entero 1–9 | 5 |
+| `REAR_LEGS_SET` | `patas_traseras_vista_lateral`, `patas_traseras` | rasgo | entero 1–9 | 5 |
+| `LOCOMOTION` | `locomocion` | rasgo | entero 1–9 | 5 |
+| `FORE_UDDER_ATTACHMENT` | `insercion_ubre_anterior` | rasgo | entero 1–9 | 5 |
+| `UDDER_DEPTH` | `profundidad_ubre` | rasgo | entero 1–9 | 5 |
+| `REAR_UDDER_HEIGHT` | `altura_ubre_posterior` | rasgo | entero 1–9 | 5 |
+| `TEAT_LENGTH` | `largo_pezones`, `longitud_pezones` | rasgo | entero 1–9 | 5 |
+| `BODY_CONDITION_SCORE` | `condicion_corporal`, `cc` | rasgo | entero 1–9 | 5 |
+| `lactation_number` | `numero_lactancia`, `lactancia` | entero | 1–20 | vacío |
+| `days_in_milk` | `dias_en_leche`, `del` | entero | 0–1000 | vacío |
+| `milk_yield_kg` | `produccion_leche_kg`, `leche_kg` | decimal | 0–100000 | vacío |
+| `fat_percent` | `grasa_pct`, `grasa` | decimal | 0–100 | vacío |
+| `protein_percent` | `proteina_pct`, `proteina` | decimal | 0–100 | vacío |
+| `solids_percent` | `solidos_pct`, `solidos` | decimal | 0–100 | vacío |
+| `somatic_cell_score` | `puntaje_celulas_somaticas`, `scs` | decimal | 0–10 | vacío |
+| `measurement_basis` | `base_medicion` | opción | `CURRENT_TEST_DAY`, `LACTATION_AVERAGE`, `MATURE_EQUIVALENT_305D` | `CURRENT_TEST_DAY` |
+| `reproductive_status` | `estado_reproductivo` | opción | `OPEN`, `BRED`, `PREGNANT`, `DRY`, `FRESH` | `OPEN` |
+| `last_calving_date` | `fecha_ultimo_parto` | fecha | | vacío |
+| `days_open` | `dias_abiertos` | entero | 0–1000 | vacío |
+
+Un rasgo lineal en blanco queda en 5 (sin clasificar), igual que en el ingreso manual.
+
+## Ejemplo (CSV)
+
+```csv
+identifier,registration_name,date_of_birth,objective,STATURE,fat_percent,reproductive_status
+CO 000123,Luna,2021-03-15,TPI,6,3.8,PREGNANT
+CO 000124,Estrella,15/04/2020,MILK,7,4.1,OPEN
+```
+
+El mismo archivo exportado desde Excel en español:
+
+```csv
+Identificación;Fecha Nacimiento;Grasa;Estado Reproductivo
+CO 000123;15/03/2021;3,8;PREGNANT
+```
+
+## Backend
+
+La pantalla envía las vacas válidas en un solo `POST /api/cows/bulk` con un arreglo del mismo payload
+que usa `POST /api/cows` (con `healthEvents: []`). Por ahora la llamada está simulada en
+`CowIntakeService.submitBulkIntake`, igual que `submitIntake`. Falta crear ese endpoint en
+`cow-profile-service`, que debe rechazar identificaciones que ya existan en el rebaño.

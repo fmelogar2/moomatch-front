@@ -1,0 +1,172 @@
+<div class="flex flex-col min-h-full">
+  <header class="px-xl py-lg border-b border-outline-variant bg-surface-container-lowest sticky top-0 z-10 flex justify-between items-end flex-wrap gap-md">
+    <div>
+      <h1 class="font-display-lg text-display-lg text-on-surface mb-1">{{ 'cowImport.title' | transloco }}</h1>
+      <p class="font-body-md text-body-md text-on-surface-variant">{{ 'cowImport.subtitle' | transloco }}</p>
+    </div>
+    <a routerLink="/cows/intake" class="px-md py-sm font-label-caps text-label-caps text-primary border border-outline rounded hover:bg-surface-container-low transition-colors">
+      {{ 'cowImport.manualEntry' | transloco }}
+    </a>
+  </header>
+
+  <div class="p-xl max-w-container-max mx-auto w-full flex flex-col gap-lg">
+    <!-- Step 1: format + templates -->
+    <section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-md shadow-sm">
+      <h2 class="font-headline-sm text-headline-sm text-on-surface mb-sm">{{ 'cowImport.formatTitle' | transloco }}</h2>
+      <p class="font-body-sm text-body-sm text-on-surface-variant mb-md">{{ 'cowImport.formatDesc' | transloco }}</p>
+      <div class="flex flex-wrap gap-sm">
+        <button type="button" (click)="downloadCsvTemplate()" class="px-md py-sm font-label-caps text-label-caps text-primary border border-outline rounded hover:bg-surface-container-low transition-colors flex items-center gap-xs">
+          <span class="material-symbols-outlined text-[18px]">download</span>{{ 'cowImport.downloadCsv' | transloco }}
+        </button>
+        <button type="button" (click)="downloadXlsxTemplate()" class="px-md py-sm font-label-caps text-label-caps text-primary border border-outline rounded hover:bg-surface-container-low transition-colors flex items-center gap-xs">
+          <span class="material-symbols-outlined text-[18px]">download</span>{{ 'cowImport.downloadXlsx' | transloco }}
+        </button>
+        <button type="button" (click)="showColumns.set(!showColumns())" [attr.aria-expanded]="showColumns()" class="px-md py-sm font-label-caps text-label-caps text-on-surface-variant rounded hover:bg-surface-container-low transition-colors">
+          {{ (showColumns() ? 'cowImport.hideColumns' : 'cowImport.showColumns') | transloco }}
+        </button>
+      </div>
+
+      @if (showColumns()) {
+        <div class="mt-md overflow-x-auto">
+          <table class="w-full text-left font-body-sm text-body-sm" data-testid="format-columns">
+            <thead>
+              <tr class="border-b border-outline-variant text-on-surface-variant font-label-caps text-label-caps">
+                <th class="py-xs pr-md">{{ 'cowImport.col.column' | transloco }}</th>
+                <th class="py-xs pr-md">{{ 'cowImport.col.alias' | transloco }}</th>
+                <th class="py-xs pr-md">{{ 'cowImport.col.type' | transloco }}</th>
+                <th class="py-xs">{{ 'cowImport.col.rules' | transloco }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (c of columns; track c.key) {
+                <tr class="border-b border-outline-variant/50">
+                  <td class="py-xs pr-md font-data-mono">{{ c.key }}@if (c.required) {<span class="text-error"> *</span>}</td>
+                  <td class="py-xs pr-md font-data-mono text-on-surface-variant">{{ c.aliases.join(', ') }}</td>
+                  <td class="py-xs pr-md">{{ 'cowImport.type.' + c.type | transloco }}</td>
+                  <td class="py-xs text-on-surface-variant">
+                    @if (c.allowed) {
+                      {{ c.allowed.join(' | ') }}
+                    } @else if (c.min !== undefined) {
+                      {{ c.min }} – {{ c.max }}
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          <p class="mt-sm font-body-sm text-body-sm text-on-surface-variant">{{ 'cowImport.formatNotes' | transloco }}</p>
+        </div>
+      }
+    </section>
+
+    @if (stage() === 'select') {
+      <!-- Step 2: pick a file -->
+      <label
+        for="cow-import-file"
+        (dragover)="onDragOver($event)"
+        (dragleave)="dragOver.set(false)"
+        (drop)="onDrop($event)"
+        class="border-2 border-dashed rounded-xl p-xl flex flex-col items-center justify-center gap-sm cursor-pointer transition-colors"
+        [class]="dragOver() ? 'border-primary bg-primary/5' : 'border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low'"
+      >
+        <span class="material-symbols-outlined text-primary text-[40px]">upload_file</span>
+        <span class="font-headline-sm text-headline-sm text-on-surface">{{ 'cowImport.dropTitle' | transloco }}</span>
+        <span class="font-body-sm text-body-sm text-on-surface-variant">{{ 'cowImport.dropHint' | transloco }}</span>
+        <input id="cow-import-file" type="file" accept=".csv,.txt,.xlsx" class="sr-only" (change)="onFileSelected($event)" />
+      </label>
+      @if (reading()) {
+        <p class="font-body-sm text-body-sm text-on-surface-variant">{{ 'cowImport.reading' | transloco }}</p>
+      }
+      @if (readError()) {
+        <p role="alert" class="font-body-sm text-body-sm text-error">{{ 'cowImport.readError' | transloco: { file: fileName() } }}</p>
+      }
+    }
+
+    @if (stage() === 'preview' && result(); as r) {
+      <!-- Step 3: validation preview -->
+      <section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-md shadow-sm flex flex-col gap-md">
+        <div class="flex justify-between items-start flex-wrap gap-md">
+          <div>
+            <h2 class="font-headline-sm text-headline-sm text-on-surface">{{ 'cowImport.previewTitle' | transloco }}</h2>
+            <p class="font-data-mono text-data-mono text-on-surface-variant">{{ fileName() }}</p>
+          </div>
+          <div class="flex gap-sm">
+            <button type="button" (click)="reset()" class="px-md py-sm font-label-caps text-label-caps text-primary border border-outline rounded hover:bg-surface-container-low transition-colors">
+              {{ 'cowImport.chooseAnother' | transloco }}
+            </button>
+            <button type="button" [disabled]="importing() || validRows().length === 0" (click)="importValid()" class="px-md py-sm font-label-caps text-label-caps bg-primary text-on-primary rounded hover:bg-primary-container transition-colors disabled:opacity-60">
+              {{ 'cowImport.importValid' | transloco: { count: validRows().length } }}
+            </button>
+          </div>
+        </div>
+
+        @for (issue of r.fileIssues; track $index) {
+          <p role="alert" class="font-body-sm text-body-sm text-error">{{ 'cowImport.error.' + issue.code | transloco: issueParams(issue) }}</p>
+        }
+
+        @if (r.fileIssues.length === 0) {
+          <div class="flex flex-wrap gap-md" data-testid="import-summary">
+            <span class="font-body-md text-body-md">{{ 'cowImport.summaryTotal' | transloco: { count: r.rows.length } }}</span>
+            <span class="font-body-md text-body-md text-primary">{{ 'cowImport.summaryValid' | transloco: { count: validRows().length } }}</span>
+            <span class="font-body-md text-body-md text-error">{{ 'cowImport.summaryInvalid' | transloco: { count: invalidRows().length } }}</span>
+          </div>
+          @if (r.ignoredColumns.length > 0) {
+            <p class="font-body-sm text-body-sm text-on-surface-variant">{{ 'cowImport.ignoredColumns' | transloco: { columns: r.ignoredColumns.join(', ') } }}</p>
+          }
+          @if (invalidRows().length > 0) {
+            <p class="font-body-sm text-body-sm text-on-surface-variant">{{ 'cowImport.invalidHint' | transloco }}</p>
+          }
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left font-body-sm text-body-sm" data-testid="import-rows">
+              <thead>
+                <tr class="border-b border-outline-variant text-on-surface-variant font-label-caps text-label-caps">
+                  <th class="py-xs pr-md">{{ 'cowImport.col.row' | transloco }}</th>
+                  <th class="py-xs pr-md">{{ 'cowImport.col.identifier' | transloco }}</th>
+                  <th class="py-xs pr-md">{{ 'cowImport.col.status' | transloco }}</th>
+                  <th class="py-xs">{{ 'cowImport.col.issues' | transloco }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of r.rows; track row.row) {
+                  <tr class="border-b border-outline-variant/50 align-top">
+                    <td class="py-xs pr-md font-data-mono">{{ row.row }}</td>
+                    <td class="py-xs pr-md font-data-mono">{{ row.identifier || '—' }}</td>
+                    <td class="py-xs pr-md">
+                      @if (row.payload) {
+                        <span class="px-sm py-[2px] rounded-full bg-primary/10 text-primary font-label-caps text-label-caps">{{ 'cowImport.statusOk' | transloco }}</span>
+                      } @else {
+                        <span class="px-sm py-[2px] rounded-full bg-error/10 text-error font-label-caps text-label-caps">{{ 'cowImport.statusError' | transloco }}</span>
+                      }
+                    </td>
+                    <td class="py-xs text-error">
+                      @for (issue of row.issues; track $index) {
+                        <div>{{ 'cowImport.error.' + issue.code | transloco: issueParams(issue) }}</div>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+    }
+
+    @if (stage() === 'done') {
+      <section role="status" class="bg-surface-container-lowest border border-outline-variant rounded-xl p-md shadow-sm flex flex-col gap-md items-start">
+        <h2 class="font-headline-sm text-headline-sm text-on-surface flex items-center gap-sm">
+          <span class="material-symbols-outlined text-primary">check_circle</span>
+          {{ 'cowImport.doneTitle' | transloco: { count: imported().length } }}
+        </h2>
+        @if (invalidRows().length > 0) {
+          <p class="font-body-sm text-body-sm text-on-surface-variant">{{ 'cowImport.doneSkipped' | transloco: { count: invalidRows().length } }}</p>
+        }
+        <div class="flex gap-sm">
+          <a routerLink="/herds" class="px-md py-sm font-label-caps text-label-caps bg-primary text-on-primary rounded hover:bg-primary-container transition-colors">{{ 'cowImport.goToHerds' | transloco }}</a>
+          <button type="button" (click)="reset()" class="px-md py-sm font-label-caps text-label-caps text-primary border border-outline rounded hover:bg-surface-container-low transition-colors">{{ 'cowImport.importAnother' | transloco }}</button>
+        </div>
+      </section>
+    }
+  </div>
+</div>

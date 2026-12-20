@@ -103,22 +103,22 @@
                   <td class="py-sm px-sm text-right">
                     <div class="flex items-center justify-end gap-1">
                       @if (editingUserId() === user.id) {
-                        <button type="button" (click)="saveRole(user)" class="p-1 rounded text-secondary hover:bg-secondary-container transition-colors" [title]="'common.save' | transloco">
+                        <button type="button" (click)="saveRole(user)" class="p-1 rounded text-secondary hover:bg-secondary-container transition-colors" [title]="'common.save' | transloco" [attr.aria-label]="'common.save' | transloco">
                           <span class="material-symbols-outlined text-[18px]">check</span>
                         </button>
-                        <button type="button" (click)="cancelEdit()" class="p-1 rounded text-on-surface-variant hover:bg-surface-container-high transition-colors" [title]="'common.cancel' | transloco">
+                        <button type="button" (click)="cancelEdit()" class="p-1 rounded text-on-surface-variant hover:bg-surface-container-high transition-colors" [title]="'common.cancel' | transloco" [attr.aria-label]="'common.cancel' | transloco">
                           <span class="material-symbols-outlined text-[18px]">close</span>
                         </button>
                       } @else {
-                        <button type="button" (click)="startEdit(user)" class="p-1 rounded text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors" [title]="'userManagement.editRole' | transloco">
+                        <button type="button" (click)="startEdit(user)" class="p-1 rounded text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors" [title]="'userManagement.editRole' | transloco" [attr.aria-label]="'userManagement.editRole' | transloco">
                           <span class="material-symbols-outlined text-[18px]">edit</span>
                         </button>
                         @if (user.status === 'ACTIVE') {
-                          <button type="button" (click)="deactivate(user)" class="p-1 rounded text-on-surface-variant hover:bg-error-container hover:text-error transition-colors" [title]="'userManagement.deactivate' | transloco">
+                          <button type="button" (click)="deactivate(user)" class="p-1 rounded text-on-surface-variant hover:bg-error-container hover:text-error transition-colors" [title]="'userManagement.deactivate' | transloco" [attr.aria-label]="'userManagement.deactivate' | transloco">
                             <span class="material-symbols-outlined text-[18px]">block</span>
                           </button>
                         } @else if (user.status === 'DEACTIVATED') {
-                          <button type="button" (click)="reactivate(user)" class="p-1 rounded text-on-surface-variant hover:bg-secondary-container hover:text-secondary transition-colors" [title]="'userManagement.reactivate' | transloco">
+                          <button type="button" (click)="reactivate(user)" class="p-1 rounded text-on-surface-variant hover:bg-secondary-container hover:text-secondary transition-colors" [title]="'userManagement.reactivate' | transloco" [attr.aria-label]="'userManagement.reactivate' | transloco">
                             <span class="material-symbols-outlined text-[18px]">check_circle</span>
                           </button>
                         }

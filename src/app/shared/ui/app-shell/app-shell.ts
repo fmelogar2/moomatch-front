@@ -1,9 +1,10 @@
 import { Component, inject } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { TranslocoModule } from '@jsverse/transloco';
 import { AuthService } from '../../../core/auth.service';
 import { FarmService } from '../../../core/farm.service';
 import { LanguageService } from '../../../core/language.service';
+import { ConfirmDialogHostComponent } from '../confirm-dialog/confirm-dialog-host';
 
 interface NavItem {
   path: string;
@@ -26,13 +27,14 @@ const NAV_ITEMS: NavItem[] = [
 @Component({
   selector: 'app-shell',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, TranslocoModule],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, TranslocoModule, ConfirmDialogHostComponent],
   templateUrl: './app-shell.html',
 })
 export class AppShellComponent {
   private readonly auth = inject(AuthService);
   private readonly farmService = inject(FarmService);
   private readonly language = inject(LanguageService);
+  private readonly router = inject(Router);
 
   readonly profile = this.auth.profile;
   readonly farm = this.farmService.farm;
@@ -53,5 +55,6 @@ export class AppShellComponent {
 
   async logout(): Promise<void> {
     await this.auth.signOut();
+    await this.router.navigateByUrl('/login');
   }
 }

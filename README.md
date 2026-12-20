@@ -55,12 +55,25 @@ npm run e2e                        # headless run
 npm run e2e:ui                     # interactive UI mode
 ```
 
-Test coverage under `e2e/` is intentionally limited to what's safely automatable without a real
-backend/Firebase Auth emulator: the login screen's rendering, client-side validation, and its
-real (but credential-free) invalid-login error path, plus the auth guard's redirect-to-login
-behavior for unauthenticated visitors. Extending this to a full signed-in flow (dashboard, herd
-management, etc.) would need either a Firebase Auth emulator or seeded test credentials plus the
-full backend stack (`moomatch-service`) running alongside it.
+Signed-in screens are tested without a real Firebase account or backend: `e2e/support/fixtures.ts`
+intercepts Firebase Auth's REST calls (identitytoolkit/securetoken) and returns an unsigned test
+token, and fakes `/api/**` (user provisioning and farm; every other API call answers 503 so each
+service falls back to its in-app mock data, the same as local dev without `moomatch-service`).
+Use the `adminPage` fixture to get a page already signed in as `FARM_ADMIN`, or `mockBackend(page,
+{ role: 'BREEDER_TECHNICIAN' })` + `signIn(page)` for other roles.
+
+| Spec | Covers |
+| --- | --- |
+| `login.spec.ts`, `auth-guard.spec.ts` | Login form, validation, real invalid-login error, guard redirect |
+| `navigation.spec.ts` | Every side-nav screen, role-based nav, language switch, logout, no-invitation error |
+| `screens.spec.ts` | Main interaction on each screen (dashboard, herds, recommendations, mating outcomes, optimization, program config, users) |
+| `cow-intake.spec.ts` | Manual cow intake across all tabs |
+| `cow-import.spec.ts` | Bulk cow import from CSV/XLSX, validation errors, templates |
+
+## Bulk cow import format
+
+The CSV/XLSX format for loading many cows at once (`/cows/import`) is documented in
+[docs/cow-import-format.md](docs/cow-import-format.md).
 
 ## Additional Resources
 

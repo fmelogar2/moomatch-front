@@ -8,8 +8,8 @@ import { ConfirmDialogService } from './confirm-dialog.service';
   template: `
     @if (service.request(); as req) {
       <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-md">
-        <div class="bg-surface-container-lowest rounded-lg shadow-lg max-w-sm w-full p-lg">
-          <h2 class="font-headline-sm text-headline-sm text-on-surface">{{ req.title }}</h2>
+        <div role="dialog" aria-modal="true" aria-labelledby="confirm-dialog-title" class="bg-surface-container-lowest rounded-lg shadow-lg max-w-sm w-full p-lg">
+          <h2 id="confirm-dialog-title" class="font-headline-sm text-headline-sm text-on-surface">{{ req.title }}</h2>
           <p class="text-body-md text-on-surface-variant mt-sm">{{ req.message }}</p>
           <div class="flex justify-end gap-sm mt-lg">
             <button

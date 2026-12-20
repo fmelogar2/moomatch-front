@@ -83,6 +83,15 @@ const TRAIT_DEFINITIONS: TraitDefinition[] = [
   { traitCode: 'BODY_CONDITION_SCORE', category: 'BODY_CONDITION', lowLabel: 'Poor', midLabel: 'Intermediate', highLabel: 'Grossly fat' },
 ];
 
+/** Trait codes in canonical display order (same order as TRAIT_DEFINITIONS). */
+export const TRAIT_CODES: readonly string[] = TRAIT_DEFINITIONS.map((d) => d.traitCode);
+
+/** Per-cow outcome of a bulk import (POST /api/cows/bulk). */
+export interface BulkIntakeResult {
+  identifier: string;
+  cowId: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class CowIntakeService {
   /** GET /api/reference/trait-definitions (mock; seeded from V2__seed_reference_data.sql). */
@@ -95,5 +104,16 @@ export class CowIntakeService {
     // eslint-disable-next-line no-console
     console.info('[mock] cow intake submitted', payload);
     return of({ cowId: `cow-${Date.now()}` });
+  }
+
+  /**
+   * POST /api/cows/bulk (mock — same per-cow payload as submitIntake, many cows in one request).
+   * Health events are always empty for bulk rows; see docs/cow-import-format.md.
+   */
+  submitBulkIntake(payloads: CowIntakePayload[]): Observable<BulkIntakeResult[]> {
+    // eslint-disable-next-line no-console
+    console.info('[mock] bulk cow intake submitted', payloads.length);
+    const now = Date.now();
+    return of(payloads.map((p, i) => ({ identifier: p.identifier, cowId: `cow-${now}-${i}` })));
   }
 }

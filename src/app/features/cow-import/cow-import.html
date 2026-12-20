@@ -94,11 +94,33 @@
             <button type="button" (click)="reset()" class="px-md py-sm font-label-caps text-label-caps text-primary border border-outline rounded hover:bg-surface-container-low transition-colors">
               {{ 'cowImport.chooseAnother' | transloco }}
             </button>
-            <button type="button" [disabled]="importing() || validRows().length === 0" (click)="importValid()" class="px-md py-sm font-label-caps text-label-caps bg-primary text-on-primary rounded hover:bg-primary-container transition-colors disabled:opacity-60">
+            <button type="button" [disabled]="importing() || validRows().length === 0 || !herdId()" (click)="importValid()" class="px-md py-sm font-label-caps text-label-caps bg-primary text-on-primary rounded hover:bg-primary-container transition-colors disabled:opacity-60">
               {{ 'cowImport.importValid' | transloco: { count: validRows().length } }}
             </button>
           </div>
         </div>
+
+        @if (herdsError()) {
+          <p role="alert" class="font-body-sm text-body-sm text-error">
+            {{ 'cowImport.herdsError' | transloco }}
+            <button type="button" (click)="loadHerds()" class="underline">{{ 'cowImport.retry' | transloco }}</button>
+          </p>
+        } @else if (herds()?.length === 0) {
+          <p role="alert" class="font-body-sm text-body-sm text-error">{{ 'cowImport.noHerds' | transloco }}</p>
+        } @else {
+          <div class="flex flex-col gap-xs max-w-sm">
+            <label for="cow-import-herd" class="font-label-caps text-label-caps text-on-surface-variant">{{ 'cowImport.herd' | transloco }}</label>
+            <select id="cow-import-herd" [ngModel]="herdId()" (ngModelChange)="herdId.set($event)" class="px-sm py-sm border border-outline-variant rounded bg-surface-container-lowest font-body-md text-body-md">
+              <option value="" disabled>{{ 'cowImport.chooseHerd' | transloco }}</option>
+              @for (h of herds() ?? []; track h.id) {
+                <option [value]="h.id">{{ h.name }}</option>
+              }
+            </select>
+          </div>
+        }
+        @if (importError()) {
+          <p role="alert" class="font-body-sm text-body-sm text-error">{{ 'cowImport.importError' | transloco }}</p>
+        }
 
         @for (issue of r.fileIssues; track $index) {
           <p role="alert" class="font-body-sm text-body-sm text-error">{{ 'cowImport.error.' + issue.code | transloco: issueParams(issue) }}</p>
@@ -153,12 +175,15 @@
       </section>
     }
 
-    @if (stage() === 'done') {
+    @if (stage() === 'done' && imported(); as outcome) {
       <section role="status" class="bg-surface-container-lowest border border-outline-variant rounded-xl p-md shadow-sm flex flex-col gap-md items-start">
         <h2 class="font-headline-sm text-headline-sm text-on-surface flex items-center gap-sm">
           <span class="material-symbols-outlined text-primary">check_circle</span>
-          {{ 'cowImport.doneTitle' | transloco: { count: imported().length } }}
+          {{ 'cowImport.doneTitle' | transloco: { count: outcome.created.length } }}
         </h2>
+        @if (outcome.duplicates.length > 0) {
+          <p class="font-body-sm text-body-sm text-on-surface-variant">{{ 'cowImport.doneDuplicates' | transloco: { count: outcome.duplicates.length, identifiers: outcome.duplicates.join(', ') } }}</p>
+        }
         @if (invalidRows().length > 0) {
           <p class="font-body-sm text-body-sm text-on-surface-variant">{{ 'cowImport.doneSkipped' | transloco: { count: invalidRows().length } }}</p>
         }

@@ -166,6 +166,21 @@ export async function mockBackend(page: Page, options: MockBackendOptions = {}):
       await fulfillJson(route, { id: 'farm-1', name: 'Finca E2E', mfaRequired: false });
       return;
     }
+    if (path.endsWith('/api/herds') && request.method() === 'GET') {
+      await fulfillJson(route, [
+        { id: 'herd-1', name: 'Main Herd', status: 'ACTIVE' },
+        { id: 'herd-2', name: 'Old Herd', status: 'INACTIVE' },
+      ]);
+      return;
+    }
+    if (path.endsWith('/api/cows/bulk')) {
+      const { cows } = request.postDataJSON() as { cows: { identifier: string }[] };
+      await fulfillJson(route, {
+        created: cows.map((c, i) => ({ identifier: c.identifier, cowId: `cow-${i}` })),
+        duplicates: [],
+      });
+      return;
+    }
     await fulfillJson(route, { message: 'e2e: backend not available' }, 503);
   });
 }

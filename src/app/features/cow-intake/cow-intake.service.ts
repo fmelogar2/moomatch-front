@@ -1,5 +1,7 @@
-import { Injectable } from '@angular/core';
-import { Observable, of } from 'rxjs';
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable, map, of } from 'rxjs';
+import { environment } from '../../../environments/environment';
 
 /** TraitDefinition (docs/moomatch-HLD.md) — canonical WHFF 1–9 scale, seeded in V2__seed_reference_data.sql. */
 export type TraitCategory = 'FRAME' | 'DAIRY_STRENGTH' | 'FEET_LEGS' | 'UDDER' | 'BODY_CONDITION';
@@ -86,14 +88,24 @@ const TRAIT_DEFINITIONS: TraitDefinition[] = [
 /** Trait codes in canonical display order (same order as TRAIT_DEFINITIONS). */
 export const TRAIT_CODES: readonly string[] = TRAIT_DEFINITIONS.map((d) => d.traitCode);
 
-/** Per-cow outcome of a bulk import (POST /api/cows/bulk). */
+/** Outcome of a bulk import (POST /api/cows/bulk). */
 export interface BulkIntakeResult {
-  identifier: string;
-  cowId: string;
+  created: { identifier: string; cowId: string }[];
+  /** Identifiers skipped because the herd already has them. */
+  duplicates: string[];
+}
+
+/** A herd cows can be imported into (subset of HerdProfile). */
+export interface HerdOption {
+  id: string;
+  name: string;
+  status: 'ACTIVE' | 'INACTIVE';
 }
 
 @Injectable({ providedIn: 'root' })
 export class CowIntakeService {
+  private readonly http = inject(HttpClient);
+
   /** GET /api/reference/trait-definitions (mock; seeded from V2__seed_reference_data.sql). */
   getTraitDefinitions(): Observable<TraitDefinition[]> {
     return of(TRAIT_DEFINITIONS);
@@ -106,14 +118,19 @@ export class CowIntakeService {
     return of({ cowId: `cow-${Date.now()}` });
   }
 
+  /** Active herds of the user's farm (GET /api/herds). */
+  listActiveHerds(): Observable<HerdOption[]> {
+    return this.http
+      .get<HerdOption[]>(`${environment.apiBaseUrl}/herds`)
+      .pipe(map((herds) => herds.filter((h) => h.status === 'ACTIVE')));
+  }
+
   /**
-   * POST /api/cows/bulk (mock — same per-cow payload as submitIntake, many cows in one request).
-   * Health events are always empty for bulk rows; see docs/cow-import-format.md.
+   * POST /api/cows/bulk — all new cows are saved, or none on error. Health events are not part of
+   * the file format; see docs/cow-import-format.md.
    */
-  submitBulkIntake(payloads: CowIntakePayload[]): Observable<BulkIntakeResult[]> {
-    // eslint-disable-next-line no-console
-    console.info('[mock] bulk cow intake submitted', payloads.length);
-    const now = Date.now();
-    return of(payloads.map((p, i) => ({ identifier: p.identifier, cowId: `cow-${now}-${i}` })));
+  submitBulkIntake(herdId: string, payloads: CowIntakePayload[]): Observable<BulkIntakeResult> {
+    const cows = payloads.map(({ healthEvents: _, ...cow }) => cow);
+    return this.http.post<BulkIntakeResult>(`${environment.apiBaseUrl}/cows/bulk`, { herdId, cows });
   }
 }

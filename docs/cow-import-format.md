@@ -72,7 +72,10 @@ CO 000123;15/03/2021;3,8;PREGNANT
 
 ## Backend
 
-La pantalla envía las vacas válidas en un solo `POST /api/cows/bulk` con un arreglo del mismo payload
-que usa `POST /api/cows` (con `healthEvents: []`). Por ahora la llamada está simulada en
-`CowIntakeService.submitBulkIntake`, igual que `submitIntake`. Falta crear ese endpoint en
-`cow-profile-service`, que debe rechazar identificaciones que ya existan en el rebaño.
+La pantalla carga los rebaños activos (`GET /api/herds`), pide elegir uno y envía las vacas válidas en un solo
+`POST /api/cows/bulk` a `cow-profile-service`: `{ "herdId": "…", "cows": [ … ] }`, máximo 5000 vacas.
+
+- Se guardan todas las vacas nuevas o, si algo falla, ninguna.
+- Las identificaciones que ya existen en el rebaño (sin distinguir mayúsculas) se omiten, no se actualizan.
+  La respuesta las lista: `{ "created": [{ "identifier", "cowId" }], "duplicates": ["…"] }`.
+- Requiere la migración `V3__cow_bulk_import.sql`, que ejecuta `backoffice-service` al iniciar.

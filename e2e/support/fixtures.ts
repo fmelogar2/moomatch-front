@@ -1,0 +1,203 @@
+import { Page, Route, test as base, expect } from '@playwright/test';
+
+/**
+ * Signed-in E2E without a real Firebase account or backend.
+ *
+ * Firebase Auth's web SDK talks to Google over plain REST (identitytoolkit / securetoken) and only
+ * base64-decodes the ID token on the client — it never verifies the signature there; that's the API
+ * Gateway's job. So we intercept those calls and hand back a well-formed unsigned JWT, then fake the
+ * MooMatch API under /api/**. Everything else in the app (routing, guard, provisioning, every
+ * screen) runs for real in the browser.
+ *
+ * API calls with no explicit fixture answer 503, which every service already treats as "backend not
+ * running" and falls back to its in-app mock data — the same thing a developer sees locally.
+ */
+
+export type TestRole = 'FARM_ADMIN' | 'BREEDER_TECHNICIAN';
+
+export interface MockBackendOptions {
+  role?: TestRole;
+  /** Return 404 from /users/provision (signed-in Firebase user without an invitation). */
+  noInvitation?: boolean;
+}
+
+export const TEST_USER = {
+  uid: 'e2e-user-1',
+  email: 'e2e.admin@moomatch.test',
+  password: 'e2e-password',
+};
+
+function base64Url(value: object | string): string {
+  const json = typeof value === 'string' ? value : JSON.stringify(value);
+  return Buffer.from(json)
+    .toString('base64')
+    .replace(/=+$/, '')
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_');
+}
+
+function fakeIdToken(): string {
+  const now = Math.floor(Date.now() / 1000);
+  const header = { alg: 'RS256', kid: 'e2e', typ: 'JWT' };
+  const payload = {
+    iss: 'https://securetoken.google.com/moomatch-e2e',
+    aud: 'moomatch-e2e',
+    auth_time: now,
+    user_id: TEST_USER.uid,
+    sub: TEST_USER.uid,
+    iat: now,
+    exp: now + 3600,
+    email: TEST_USER.email,
+    email_verified: true,
+    firebase: { identities: { email: [TEST_USER.email] }, sign_in_provider: 'password' },
+  };
+  return `${base64Url(header)}.${base64Url(payload)}.${base64Url('e2e-signature')}`;
+}
+
+async function fulfillJson(route: Route, body: unknown, status = 200): Promise<void> {
+  await route.fulfill({
+    status,
+    contentType: 'application/json',
+    headers: { 'access-control-allow-origin': '*' },
+    body: JSON.stringify(body),
+  });
+}
+
+/** Installs the fake Firebase + API routes on a page. Call before the first navigation. */
+export async function mockBackend(page: Page, options: MockBackendOptions = {}): Promise<void> {
+  const role = options.role ?? 'FARM_ADMIN';
+
+  await page.route(
+    /identitytoolkit\.googleapis\.com\/.*accounts:signInWithPassword/,
+    async (route) => {
+      const { email, password } = route.request().postDataJSON() as {
+        email: string;
+        password: string;
+      };
+      if (email !== TEST_USER.email || password !== TEST_USER.password) {
+        await fulfillJson(
+          route,
+          { error: { code: 400, message: 'INVALID_LOGIN_CREDENTIALS' } },
+          400,
+        );
+        return;
+      }
+      await fulfillJson(route, {
+        kind: 'identitytoolkit#VerifyPasswordResponse',
+        localId: TEST_USER.uid,
+        email: TEST_USER.email,
+        displayName: 'E2E Admin',
+        idToken: fakeIdToken(),
+        registered: true,
+        refreshToken: 'e2e-refresh-token',
+        expiresIn: '3600',
+      });
+    },
+  );
+
+  await page.route(/identitytoolkit\.googleapis\.com\/.*accounts:lookup/, (route) =>
+    fulfillJson(route, {
+      kind: 'identitytoolkit#GetAccountInfoResponse',
+      users: [
+        {
+          localId: TEST_USER.uid,
+          email: TEST_USER.email,
+          displayName: 'E2E Admin',
+          emailVerified: true,
+          providerUserInfo: [
+            {
+              providerId: 'password',
+              email: TEST_USER.email,
+              federatedId: TEST_USER.email,
+              rawId: TEST_USER.email,
+            },
+          ],
+          validSince: '0',
+          lastLoginAt: String(Date.now()),
+          createdAt: String(Date.now()),
+        },
+      ],
+    }),
+  );
+
+  await page.route(/securetoken\.googleapis\.com\//, (route) =>
+    fulfillJson(route, {
+      access_token: fakeIdToken(),
+      id_token: fakeIdToken(),
+      refresh_token: 'e2e-refresh-token',
+      expires_in: '3600',
+      token_type: 'Bearer',
+      user_id: TEST_USER.uid,
+      project_id: 'moomatch-e2e',
+    }),
+  );
+
+  await page.route('**/api/**', async (route) => {
+    const request = route.request();
+    if (request.method() === 'OPTIONS') {
+      await route.fulfill({
+        status: 204,
+        headers: {
+          'access-control-allow-origin': '*',
+          'access-control-allow-headers': '*',
+          'access-control-allow-methods': '*',
+        },
+      });
+      return;
+    }
+
+    const path = new URL(request.url()).pathname;
+    if (path.endsWith('/backoffice/users/provision')) {
+      if (options.noInvitation) {
+        await fulfillJson(route, { message: 'No pending invitation' }, 404);
+        return;
+      }
+      await fulfillJson(route, {
+        id: 'user-1',
+        email: TEST_USER.email,
+        role,
+        status: 'ACTIVE',
+        herdAccess: ['herd-1'],
+        lastLoginAt: null,
+      });
+      return;
+    }
+    if (path.endsWith('/backoffice/farms/me')) {
+      await fulfillJson(route, { id: 'farm-1', name: 'Finca E2E', mfaRequired: false });
+      return;
+    }
+    await fulfillJson(route, { message: 'e2e: backend not available' }, 503);
+  });
+}
+
+/** Signs in through the real login form (against the faked Firebase) and lands on the dashboard. */
+export async function signIn(page: Page): Promise<void> {
+  await page.goto('/login');
+  await page.locator('#email').fill(TEST_USER.email);
+  await page.locator('#password').fill(TEST_USER.password);
+  await page.getByRole('button', { name: 'Access Terminal' }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+}
+
+interface Fixtures {
+  /** A page already signed in as FARM_ADMIN, sitting on /dashboard. */
+  adminPage: Page;
+  /** Uncaught page errors collected during the test; asserted empty at the end. */
+  pageErrors: Error[];
+}
+
+export const test = base.extend<Fixtures>({
+  pageErrors: async ({ page }, use) => {
+    const errors: Error[] = [];
+    page.on('pageerror', (err) => errors.push(err));
+    await use(errors);
+    expect(errors, 'uncaught errors in the page').toEqual([]);
+  },
+  adminPage: async ({ page, pageErrors: _pageErrors }, use) => {
+    await mockBackend(page, { role: 'FARM_ADMIN' });
+    await signIn(page);
+    await use(page);
+  },
+});
+
+export { expect };

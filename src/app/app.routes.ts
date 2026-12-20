@@ -26,6 +26,10 @@ export const routes: Routes = [
         loadComponent: () => import('./features/cow-intake/cow-intake').then((m) => m.CowIntakeComponent),
       },
       {
+        path: 'cows/import',
+        loadComponent: () => import('./features/cow-import/cow-import').then((m) => m.CowImportComponent),
+      },
+      {
         path: 'recommendations/history',
         loadComponent: () =>
           import('./features/recommendation/recommendation-history/recommendation-history').then((m) => m.RecommendationHistoryComponent),

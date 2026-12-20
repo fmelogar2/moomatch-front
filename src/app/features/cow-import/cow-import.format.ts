@@ -1,0 +1,220 @@
+import { TRAIT_CODES } from '../cow-intake/cow-intake.service';
+
+/**
+ * Bulk cow import file format (CSV or XLSX). One row per cow, first row is the header.
+ * Header names are matched case-insensitively, ignoring spaces/accents/dashes, and every column
+ * also accepts a Spanish alias so files exported from a Spanish-language herd system work as-is.
+ * Column order does not matter and unknown columns are ignored.
+ *
+ * Health events are one-to-many per cow, so they are not part of this flat format — record them
+ * from the manual intake screen.
+ *
+ * The full human-readable spec lives in docs/cow-import-format.md; keep both in sync.
+ */
+export type ImportColumnType = 'text' | 'date' | 'integer' | 'decimal' | 'enum' | 'trait';
+
+export interface ImportColumn {
+  /** Canonical header written in the downloadable template. */
+  key: string;
+  /** Extra accepted header names (Spanish). */
+  aliases: string[];
+  type: ImportColumnType;
+  required?: boolean;
+  min?: number;
+  max?: number;
+  allowed?: readonly string[];
+  /** Example value used in the template's sample row. */
+  example: string | number;
+}
+
+export const OBJECTIVE_CODES = ['TPI', 'FERTILITY', 'HEALTH', 'MILK', 'SHOW'] as const;
+export const MEASUREMENT_BASIS_CODES = [
+  'CURRENT_TEST_DAY',
+  'LACTATION_AVERAGE',
+  'MATURE_EQUIVALENT_305D',
+] as const;
+export const REPRODUCTIVE_STATUS_CODES = ['OPEN', 'BRED', 'PREGNANT', 'DRY', 'FRESH'] as const;
+
+const TRAIT_ALIASES: Record<string, string[]> = {
+  STATURE: ['estatura'],
+  CHEST_WIDTH: ['ancho_pecho', 'ancho_de_pecho'],
+  BODY_DEPTH: ['profundidad_corporal'],
+  RUMP_ANGLE: ['angulo_grupa'],
+  RIB_STRUCTURE: ['estructura_costillas', 'angulosidad'],
+  FOOT_ANGLE: ['angulo_pezuna'],
+  REAR_LEGS_SET: ['patas_traseras_vista_lateral', 'patas_traseras'],
+  LOCOMOTION: ['locomocion'],
+  FORE_UDDER_ATTACHMENT: ['insercion_ubre_anterior'],
+  UDDER_DEPTH: ['profundidad_ubre'],
+  REAR_UDDER_HEIGHT: ['altura_ubre_posterior'],
+  TEAT_LENGTH: ['largo_pezones', 'longitud_pezones'],
+  BODY_CONDITION_SCORE: ['condicion_corporal', 'cc'],
+};
+
+const TRAIT_EXAMPLES: Record<string, number> = {
+  STATURE: 6,
+  CHEST_WIDTH: 5,
+  BODY_DEPTH: 6,
+  RUMP_ANGLE: 5,
+  RIB_STRUCTURE: 7,
+  FOOT_ANGLE: 6,
+  REAR_LEGS_SET: 5,
+  LOCOMOTION: 7,
+  FORE_UDDER_ATTACHMENT: 7,
+  UDDER_DEPTH: 6,
+  REAR_UDDER_HEIGHT: 7,
+  TEAT_LENGTH: 5,
+  BODY_CONDITION_SCORE: 5,
+};
+
+export const IMPORT_COLUMNS: ImportColumn[] = [
+  {
+    key: 'identifier',
+    aliases: ['identificacion', 'id', 'arete', 'ear_tag'],
+    type: 'text',
+    required: true,
+    example: 'CO 000123',
+  },
+  {
+    key: 'registration_name',
+    aliases: ['nombre_registro', 'nombre'],
+    type: 'text',
+    example: 'Finca La Esperanza Luna',
+  },
+  { key: 'date_of_birth', aliases: ['fecha_nacimiento'], type: 'date', example: '2021-03-15' },
+  {
+    key: 'objective',
+    aliases: ['objetivo'],
+    type: 'enum',
+    allowed: OBJECTIVE_CODES,
+    example: 'TPI',
+  },
+  ...TRAIT_CODES.map((code): ImportColumn => ({
+    key: code,
+    aliases: TRAIT_ALIASES[code] ?? [],
+    type: 'trait',
+    min: 1,
+    max: 9,
+    example: TRAIT_EXAMPLES[code] ?? 5,
+  })),
+  {
+    key: 'lactation_number',
+    aliases: ['numero_lactancia', 'lactancia'],
+    type: 'integer',
+    min: 1,
+    max: 20,
+    example: 2,
+  },
+  {
+    key: 'days_in_milk',
+    aliases: ['dias_en_leche', 'del'],
+    type: 'integer',
+    min: 0,
+    max: 1000,
+    example: 120,
+  },
+  {
+    key: 'milk_yield_kg',
+    aliases: ['produccion_leche_kg', 'leche_kg'],
+    type: 'decimal',
+    min: 0,
+    max: 100000,
+    example: 32.5,
+  },
+  {
+    key: 'fat_percent',
+    aliases: ['grasa_pct', 'grasa'],
+    type: 'decimal',
+    min: 0,
+    max: 100,
+    example: 3.8,
+  },
+  {
+    key: 'protein_percent',
+    aliases: ['proteina_pct', 'proteina'],
+    type: 'decimal',
+    min: 0,
+    max: 100,
+    example: 3.2,
+  },
+  {
+    key: 'solids_percent',
+    aliases: ['solidos_pct', 'solidos'],
+    type: 'decimal',
+    min: 0,
+    max: 100,
+    example: 12.4,
+  },
+  {
+    key: 'somatic_cell_score',
+    aliases: ['puntaje_celulas_somaticas', 'scs'],
+    type: 'decimal',
+    min: 0,
+    max: 10,
+    example: 2.1,
+  },
+  {
+    key: 'measurement_basis',
+    aliases: ['base_medicion'],
+    type: 'enum',
+    allowed: MEASUREMENT_BASIS_CODES,
+    example: 'CURRENT_TEST_DAY',
+  },
+  {
+    key: 'reproductive_status',
+    aliases: ['estado_reproductivo'],
+    type: 'enum',
+    allowed: REPRODUCTIVE_STATUS_CODES,
+    example: 'PREGNANT',
+  },
+  {
+    key: 'last_calving_date',
+    aliases: ['fecha_ultimo_parto'],
+    type: 'date',
+    example: '2024-08-10',
+  },
+  { key: 'days_open', aliases: ['dias_abiertos'], type: 'integer', min: 0, max: 1000, example: 85 },
+];
+
+/** Lower-case, strip accents, collapse spaces/dashes/dots to "_" so "Fecha de Nacimiento" ≈ "fecha_de_nacimiento". */
+export function normalizeHeader(raw: string): string {
+  return raw
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .toLowerCase()
+    .replace(/[\s\-.%/]+/g, '_')
+    .replace(/_+/g, '_')
+    .replace(/^_|_$/g, '');
+}
+
+/** Header (normalized) → column definition, including aliases. */
+export const HEADER_LOOKUP: ReadonlyMap<string, ImportColumn> = (() => {
+  const map = new Map<string, ImportColumn>();
+  for (const column of IMPORT_COLUMNS) {
+    for (const name of [column.key, ...column.aliases]) {
+      map.set(normalizeHeader(name), column);
+    }
+  }
+  return map;
+})();
+
+export function templateHeader(): string[] {
+  return IMPORT_COLUMNS.map((c) => c.key);
+}
+
+export function templateExampleRow(): (string | number)[] {
+  return IMPORT_COLUMNS.map((c) => c.example);
+}
+
+/** RFC 4180 CSV with a comma delimiter (the parser also accepts ";" for Spanish-locale Excel). */
+export function buildCsvTemplate(): string {
+  const escape = (v: string | number) => {
+    const s = String(v);
+    return /[",;\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  return (
+    [templateHeader(), templateExampleRow()].map((row) => row.map(escape).join(',')).join('\r\n') +
+    '\r\n'
+  );
+}

@@ -12,7 +12,8 @@
     "wholeHerdOptimization": "Optimización de Rebaño Completo",
     "programConfiguration": "Configuración de Programa",
     "userManagement": "Gestión de Usuarios",
-    "logout": "Cerrar Sesión"
+    "logout": "Cerrar Sesión",
+    "platformAdmin": "Administración de Plataforma"
   },
   "login": {
     "welcomeBack": "Bienvenido de Nuevo",
@@ -457,5 +458,40 @@
     },
     "daysAgo": "Hace 3 días",
     "monthAgo": "Hace 1 mes"
+  },
+  "platformAdmin": {
+    "subtitle": "Todos los usuarios registrados en todas las fincas, y cuándo entraron por última vez.",
+    "loadError": "No se pudieron cargar los datos de la plataforma. Revisa que backoffice-service esté corriendo y que tu cuenta sea la dueña de la plataforma.",
+    "farms": "Fincas",
+    "users": "Usuarios registrados",
+    "seen7": "Activos últimos 7 días",
+    "seen30": "Activos últimos 30 días",
+    "pending": "Invitaciones pendientes",
+    "never": "Nunca han entrado",
+    "tabUsers": "Usuarios",
+    "tabLogins": "Accesos recientes",
+    "tabInvitations": "Invitaciones",
+    "search": "Buscar por correo o finca",
+    "user": "Usuario",
+    "farm": "Finca",
+    "role": "Rol",
+    "status": "Estado",
+    "registered": "Alta",
+    "lastLogin": "Último acceso",
+    "logins": "Accesos",
+    "owner": "Dueño",
+    "when": "Cuándo",
+    "firstLogin": "Primer acceso",
+    "invited": "Invitado",
+    "expires": "Vence",
+    "empty": "Todavía no hay nada que mostrar.",
+    "note": "Se cuenta un acceso cada vez que alguien abre MooMatch con su cuenta (inicio de sesión nuevo o sesión guardada).",
+    "invitation": {
+      "PENDING": "Pendiente",
+      "ACCEPTED": "Aceptada",
+      "REVOKED": "Revocada",
+      "EXPIRED": "Vencida"
+    },
+    "refresh": "Actualizar"
   }
 }

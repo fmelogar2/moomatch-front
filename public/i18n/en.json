@@ -12,7 +12,8 @@
     "wholeHerdOptimization": "Whole-Herd Optimization",
     "programConfiguration": "Program Configuration",
     "userManagement": "User Management",
-    "logout": "Log Out"
+    "logout": "Log Out",
+    "platformAdmin": "Platform Administration"
   },
   "login": {
     "welcomeBack": "Welcome Back",
@@ -457,5 +458,40 @@
     },
     "daysAgo": "3 days ago",
     "monthAgo": "1 month ago"
+  },
+  "platformAdmin": {
+    "subtitle": "Every registered user across all farms, and when they last came in.",
+    "loadError": "Could not load platform data. Check that backoffice-service is running and your account is the platform owner.",
+    "farms": "Farms",
+    "users": "Registered users",
+    "seen7": "Active last 7 days",
+    "seen30": "Active last 30 days",
+    "pending": "Pending invitations",
+    "never": "Never signed in",
+    "tabUsers": "Users",
+    "tabLogins": "Recent sign-ins",
+    "tabInvitations": "Invitations",
+    "search": "Search by email or farm",
+    "user": "User",
+    "farm": "Farm",
+    "role": "Role",
+    "status": "Status",
+    "registered": "Registered",
+    "lastLogin": "Last sign-in",
+    "logins": "Sign-ins",
+    "owner": "Owner",
+    "when": "When",
+    "firstLogin": "First sign-in",
+    "invited": "Invited",
+    "expires": "Expires",
+    "empty": "Nothing to show yet.",
+    "note": "A sign-in is counted each time someone opens MooMatch with their account (new login or a saved session).",
+    "invitation": {
+      "PENDING": "Pending",
+      "ACCEPTED": "Accepted",
+      "REVOKED": "Revoked",
+      "EXPIRED": "Expired"
+    },
+    "refresh": "Refresh"
   }
 }

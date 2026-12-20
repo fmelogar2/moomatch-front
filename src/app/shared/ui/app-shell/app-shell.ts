@@ -11,6 +11,7 @@ interface NavItem {
   labelKey: string;
   icon: string;
   adminOnly?: boolean;
+  platformOwnerOnly?: boolean;
 }
 
 const NAV_ITEMS: NavItem[] = [
@@ -22,6 +23,7 @@ const NAV_ITEMS: NavItem[] = [
   { path: '/herd-optimization', labelKey: 'nav.wholeHerdOptimization', icon: 'hub' },
   { path: '/program-config', labelKey: 'nav.programConfiguration', icon: 'tune', adminOnly: true },
   { path: '/users', labelKey: 'nav.userManagement', icon: 'group', adminOnly: true },
+  { path: '/platform', labelKey: 'nav.platformAdmin', icon: 'admin_panel_settings', platformOwnerOnly: true },
 ];
 
 @Component({
@@ -42,7 +44,10 @@ export class AppShellComponent {
 
   get visibleNavItems(): NavItem[] {
     const isAdmin = this.profile()?.role === 'FARM_ADMIN';
-    return this.navItems.filter((item) => !item.adminOnly || isAdmin);
+    const isPlatformOwner = this.profile()?.platformOwner === true;
+    return this.navItems.filter(
+      (item) => (!item.adminOnly || isAdmin) && (!item.platformOwnerOnly || isPlatformOwner),
+    );
   }
 
   get currentLang(): string {

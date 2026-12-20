@@ -91,21 +91,39 @@
     "activeHerds": "Active Herds",
     "herdName": "Herd Name",
     "headcount": "Headcount",
-    "avgTpi": "Avg TPI",
-    "lastRun": "Last Run",
     "status": {
       "label": "Status",
-      "optimized": "Optimized",
-      "needsUpdate": "Needs Update",
-      "reviewGenetics": "Review Genetics"
+      "active": "Active",
+      "inactive": "Inactive"
     },
-    "engineStatus": "Engine Status",
-    "engineOnline": "Predictive Engine Online",
-    "nextRun": "Next automated run scheduled for 02:00 AM.",
-    "tpiTrend": "Herd TPI Trend",
-    "today0430": "Today, 04:30",
-    "oct24": "Oct 24, 2023",
-    "oct12": "Oct 12, 2023"
+    "managementSystemLabel": "Management System",
+    "region": "Region",
+    "managementSystem": {
+      "GRAZING": "Grazing",
+      "CONFINEMENT": "Confinement",
+      "MIXED": "Mixed"
+    },
+    "loading": "Loading herds…",
+    "loadError": "Could not load herds.",
+    "retry": "Retry",
+    "empty": "No herds yet. Create the first one with \"Create New Herd\".",
+    "create": {
+      "title": "New herd",
+      "name": "Name",
+      "managementSystem": "Management system",
+      "selectManagementSystem": "Select…",
+      "region": "Region (optional)",
+      "cancel": "Cancel",
+      "save": "Create herd",
+      "saving": "Creating…",
+      "errors": {
+        "nameRequired": "Name is required.",
+        "managementSystemRequired": "Select a management system.",
+        "invalid": "The server rejected the herd data.",
+        "network": "Could not reach the server.",
+        "server": "Could not create the herd. Please try again."
+      }
+    }
   },
   "cowIntake": {
     "title": "Manual Cow Intake",

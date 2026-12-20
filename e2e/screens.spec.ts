@@ -41,6 +41,25 @@ test.describe('Herd management', () => {
     await expect(page).toHaveURL(/\/herd-optimization\/setup$/);
   });
 
+  test('shows herds from the API with their headcount', async ({ adminPage: page }) => {
+    const mainHerd = page.locator('tbody tr', { hasText: 'Main Herd' });
+    await expect(mainHerd).toContainText('2');
+    await expect(mainHerd).toContainText('Confinement');
+    await expect(page.locator('tbody tr', { hasText: 'Old Herd' })).toContainText('Inactive');
+  });
+
+  test('"Create New Herd" creates a herd and adds it to the list', async ({ adminPage: page }) => {
+    await page.getByRole('button', { name: 'Create New Herd' }).click();
+    await page.getByRole('button', { name: 'Create herd' }).click();
+    await expect(page.getByRole('alert')).toHaveText('Name is required.');
+
+    await page.getByLabel('Name').fill('Lote Norte');
+    await page.getByLabel('Management system').selectOption('GRAZING');
+    await page.getByRole('button', { name: 'Create herd' }).click();
+
+    await expect(page.locator('tbody tr', { hasText: 'Lote Norte' })).toContainText('Grazing');
+  });
+
   test('"Run Whole-Herd Optimization" opens the setup', async ({ adminPage: page }) => {
     await page.getByRole('button', { name: 'Run Whole-Herd Optimization' }).click();
 

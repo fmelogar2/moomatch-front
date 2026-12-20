@@ -132,6 +132,12 @@ export async function mockBackend(page: Page, options: MockBackendOptions = {}):
     }),
   );
 
+  // Mutable per test, so a herd created through POST /api/herds shows up in the next GET.
+  const herds: Record<string, unknown>[] = [
+    { id: 'herd-1', farmId: 'farm-1', name: 'Main Herd', managementSystem: 'CONFINEMENT', region: 'Antioquia', status: 'ACTIVE', createdAt: '2026-01-01T00:00:00Z' },
+    { id: 'herd-2', farmId: 'farm-1', name: 'Old Herd', managementSystem: 'GRAZING', region: null, status: 'INACTIVE', createdAt: '2025-01-01T00:00:00Z' },
+  ];
+
   await page.route('**/api/**', async (route) => {
     const request = route.request();
     if (request.method() === 'OPTIONS') {
@@ -167,10 +173,19 @@ export async function mockBackend(page: Page, options: MockBackendOptions = {}):
       return;
     }
     if (path.endsWith('/api/herds') && request.method() === 'GET') {
-      await fulfillJson(route, [
-        { id: 'herd-1', name: 'Main Herd', status: 'ACTIVE' },
-        { id: 'herd-2', name: 'Old Herd', status: 'INACTIVE' },
-      ]);
+      await fulfillJson(route, herds);
+      return;
+    }
+    if (path.endsWith('/api/herds') && request.method() === 'POST') {
+      const body = request.postDataJSON() as { name: string; managementSystem: string; region: string | null };
+      const created = { id: `herd-${herds.length + 1}`, farmId: 'farm-1', status: 'ACTIVE', createdAt: new Date().toISOString(), ...body };
+      herds.push(created);
+      await fulfillJson(route, created);
+      return;
+    }
+    if (path.endsWith('/api/cows') && request.method() === 'GET') {
+      const herdId = new URL(request.url()).searchParams.get('herdId');
+      await fulfillJson(route, herdId === 'herd-1' ? [{ id: 'cow-1' }, { id: 'cow-2' }] : []);
       return;
     }
     if (path.endsWith('/api/cows/bulk')) {

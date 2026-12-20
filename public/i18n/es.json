@@ -91,21 +91,39 @@
     "activeHerds": "Rebaños Activos",
     "herdName": "Nombre del Rebaño",
     "headcount": "Cantidad de Cabezas",
-    "avgTpi": "TPI Promedio",
-    "lastRun": "Última Corrida",
     "status": {
       "label": "Estado",
-      "optimized": "Optimizado",
-      "needsUpdate": "Necesita Actualización",
-      "reviewGenetics": "Revisar Genética"
+      "active": "Activo",
+      "inactive": "Inactivo"
     },
-    "engineStatus": "Estado del Motor",
-    "engineOnline": "Motor Predictivo en Línea",
-    "nextRun": "Próxima corrida automática programada para las 02:00 AM.",
-    "tpiTrend": "Tendencia de TPI del Rebaño",
-    "today0430": "Hoy, 04:30",
-    "oct24": "24 oct. 2023",
-    "oct12": "12 oct. 2023"
+    "managementSystemLabel": "Sistema de Manejo",
+    "region": "Región",
+    "managementSystem": {
+      "GRAZING": "Pastoreo",
+      "CONFINEMENT": "Confinamiento",
+      "MIXED": "Mixto"
+    },
+    "loading": "Cargando rebaños…",
+    "loadError": "No se pudieron cargar los rebaños.",
+    "retry": "Reintentar",
+    "empty": "Aún no hay rebaños. Crea el primero con \"Crear Nuevo Rebaño\".",
+    "create": {
+      "title": "Nuevo rebaño",
+      "name": "Nombre",
+      "managementSystem": "Sistema de manejo",
+      "selectManagementSystem": "Selecciona…",
+      "region": "Región (opcional)",
+      "cancel": "Cancelar",
+      "save": "Crear rebaño",
+      "saving": "Creando…",
+      "errors": {
+        "nameRequired": "El nombre es obligatorio.",
+        "managementSystemRequired": "Selecciona un sistema de manejo.",
+        "invalid": "El servidor rechazó los datos del rebaño.",
+        "network": "No se pudo contactar al servidor.",
+        "server": "No se pudo crear el rebaño. Intenta de nuevo."
+      }
+    }
   },
   "cowIntake": {
     "title": "Ingesta Manual de Vaca",

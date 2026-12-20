@@ -42,6 +42,18 @@ export interface ImportParseResult {
 }
 
 /**
+ * Decodes a CSV file's bytes. Excel's default "CSV (comma delimited)" on Windows is saved as
+ * Windows-1252, not UTF-8, so accented headers would be garbled if we assumed UTF-8.
+ */
+export function decodeCsv(bytes: ArrayBuffer | Uint8Array): string {
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch {
+    return new TextDecoder('windows-1252').decode(bytes);
+  }
+}
+
+/**
  * Minimal RFC 4180 CSV reader. Auto-detects "," vs ";" (Spanish-locale Excel saves CSV with ";")
  * from the header line, handles quoted fields with embedded delimiters/newlines/"" escapes, and
  * strips a UTF-8 BOM.

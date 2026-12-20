@@ -11,7 +11,7 @@ Pantalla: **Cow Intake → Importar archivo** (`/cows/import`). La definición e
 - Los encabezados se comparan sin distinguir mayúsculas, tildes, espacios ni guiones:
   `Fecha de Nacimiento`, `fecha_nacimiento` y `FECHA-NACIMIENTO` son lo mismo. Cada columna acepta
   el nombre canónico (inglés) o su alias en español.
-- CSV: separador `,` o `;` (se detecta solo, así funciona el CSV de Excel en español), UTF-8, con o sin BOM.
+- CSV: separador `,` o `;` (se detecta solo, así funciona el CSV de Excel en español), UTF-8 (con o sin BOM) o Windows-1252, que es como Excel guarda el CSV por defecto.
 - Decimales con punto o coma (`3.8` o `3,8`). No uses separador de miles.
 - Fechas: `AAAA-MM-DD` o `DD/MM/AAAA` (también `DD-MM-AAAA`). En Excel también sirven las celdas con formato fecha.
 - Opciones (objetivo, estado, etc.): el código en inglés, sin importar mayúsculas (`pregnant` = `PREGNANT`).

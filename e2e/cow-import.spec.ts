@@ -86,6 +86,16 @@ test.describe('Bulk cow import', () => {
     await expect(page.getByTestId('import-summary')).toContainText('1 valid');
   });
 
+  test('accepts a Windows-1252 CSV, as Excel saves it by default', async ({ adminPage: page }) => {
+    await page.locator('#cow-import-file').setInputFiles({
+      name: 'ansi.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from('Identificación;Nombre;Grasa\r\nCO 1;Muñeca;3,8\r\n', 'latin1'),
+    });
+
+    await expect(page.getByTestId('import-summary')).toContainText('1 valid');
+  });
+
   test('reads an Excel (.xlsx) file', async ({ adminPage: page }) => {
     const buffer = await writeXlsxFile(
       [

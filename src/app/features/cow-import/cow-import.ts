@@ -13,6 +13,7 @@ import {
   CellValue,
   ImportIssue,
   ImportParseResult,
+  decodeCsv,
   parseCsv,
   parseImportRows,
 } from './cow-import.parser';
@@ -89,7 +90,7 @@ export class CowImportComponent {
       return (await readSheet(file)) as CellValue[][];
     }
     if (/\.(csv|txt)$/i.test(file.name)) {
-      return parseCsv(await file.text());
+      return parseCsv(decodeCsv(await file.arrayBuffer()));
     }
     throw new Error('unsupported file type');
   }

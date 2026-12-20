@@ -1,5 +1,5 @@
 import { buildCsvTemplate, templateHeader } from './cow-import.format';
-import { parseCsv, parseDate, parseImportRows, parseNumber } from './cow-import.parser';
+import { decodeCsv, parseCsv, parseDate, parseImportRows, parseNumber } from './cow-import.parser';
 
 describe('parseCsv', () => {
   it('reads comma-delimited CSV with quoted fields', () => {
@@ -14,6 +14,13 @@ describe('parseCsv', () => {
       ['identificacion', 'grasa'],
       ['CO 1', '3,8'],
     ]);
+  });
+});
+
+describe('decodeCsv', () => {
+  it('reads UTF-8 and falls back to Windows-1252 (Excel default CSV)', () => {
+    expect(decodeCsv(new TextEncoder().encode('Muñeca'))).toBe('Muñeca');
+    expect(decodeCsv(new Uint8Array([0x4d, 0x75, 0xf1, 0x65, 0x63, 0x61]))).toBe('Muñeca');
   });
 });
 

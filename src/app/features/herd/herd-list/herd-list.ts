@@ -1,65 +1,100 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { TranslocoModule } from '@jsverse/transloco';
-import type { EChartsOption } from 'echarts';
-import { EChartComponent } from '../../../shared/ui/echart/echart';
-import { StatusPillComponent, StatusTone } from '../../../shared/ui/status-pill/status-pill';
-import { HerdListItem, HerdListService, HerdOptimizationState } from './herd-list.service';
+import { StatusPillComponent } from '../../../shared/ui/status-pill/status-pill';
+import { HerdListItem, HerdListService, MANAGEMENT_SYSTEMS, ManagementSystem } from './herd-list.service';
 
-const STATE_TONE: Record<HerdOptimizationState, StatusTone> = {
-  OPTIMIZED: 'success',
-  NEEDS_UPDATE: 'warning',
-  REVIEW_GENETICS: 'error',
-};
-
-const STATE_LABEL_KEY: Record<HerdOptimizationState, string> = {
-  OPTIMIZED: 'herdList.status.optimized',
-  NEEDS_UPDATE: 'herdList.status.needsUpdate',
-  REVIEW_GENETICS: 'herdList.status.reviewGenetics',
-};
-
-/** herd_management_moomatch prototype, re-skinned; SVG mini trend replaced with app-echart (HERD-6). */
+/** Herd management (HERD-1/2/3/6) backed by Cow Profile Service /api/herds. */
 @Component({
   selector: 'app-herd-list',
   standalone: true,
-  imports: [TranslocoModule, StatusPillComponent, EChartComponent],
+  imports: [TranslocoModule, FormsModule, StatusPillComponent],
   templateUrl: './herd-list.html',
 })
 export class HerdListComponent implements OnInit {
   private readonly herdListService = inject(HerdListService);
   protected readonly router = inject(Router);
 
+  protected readonly managementSystems = MANAGEMENT_SYSTEMS;
+
   readonly herds = signal<HerdListItem[]>([]);
-  readonly trendChartOptions = signal<EChartsOption>({});
+  readonly loading = signal(true);
+  readonly loadError = signal(false);
+
+  readonly showCreateForm = signal(false);
+  readonly saving = signal(false);
+  /** Transloco key of the create-form error, or null. */
+  readonly createError = signal<string | null>(null);
+
+  newName = '';
+  newManagementSystem: ManagementSystem | '' = '';
+  newRegion = '';
 
   ngOnInit(): void {
-    this.herdListService.list().subscribe((herds) => {
-      this.herds.set(herds);
-      const overall = herds[0]?.tpiHistory ?? [];
-      this.trendChartOptions.set({
-        grid: { left: 0, right: 0, top: 8, bottom: 20 },
-        xAxis: { type: 'category', show: false, data: overall.map((_, i) => `Q${i + 1}`) },
-        yAxis: { type: 'value', show: false },
-        series: [
-          {
-            type: 'line',
-            data: overall,
-            smooth: true,
-            symbol: 'none',
-            lineStyle: { color: '#127f45', width: 2 },
-            areaStyle: { color: 'rgba(18, 127, 69, 0.15)' },
-          },
-        ],
-      });
+    this.load();
+  }
+
+  load(): void {
+    this.loading.set(true);
+    this.loadError.set(false);
+    this.herdListService.list().subscribe({
+      next: (herds) => {
+        this.herds.set(herds);
+        this.loading.set(false);
+      },
+      error: () => {
+        this.herds.set([]);
+        this.loadError.set(true);
+        this.loading.set(false);
+      },
     });
   }
 
-  toneFor(state: HerdOptimizationState): StatusTone {
-    return STATE_TONE[state];
+  openCreateForm(): void {
+    this.newName = '';
+    this.newManagementSystem = '';
+    this.newRegion = '';
+    this.createError.set(null);
+    this.showCreateForm.set(true);
   }
 
-  labelKeyFor(state: HerdOptimizationState): string {
-    return STATE_LABEL_KEY[state];
+  cancelCreate(): void {
+    this.showCreateForm.set(false);
+  }
+
+  submitCreate(): void {
+    const name = this.newName.trim();
+    if (!name) {
+      this.createError.set('herdList.create.errors.nameRequired');
+      return;
+    }
+    if (!this.newManagementSystem) {
+      this.createError.set('herdList.create.errors.managementSystemRequired');
+      return;
+    }
+    this.createError.set(null);
+    this.saving.set(true);
+    this.herdListService
+      .create({ name, managementSystem: this.newManagementSystem, region: this.newRegion.trim() || null })
+      .subscribe({
+        next: () => {
+          this.saving.set(false);
+          this.showCreateForm.set(false);
+          this.load();
+        },
+        error: (err: HttpErrorResponse) => {
+          this.saving.set(false);
+          this.createError.set(
+            err.status === 0
+              ? 'herdList.create.errors.network'
+              : err.status === 400
+                ? 'herdList.create.errors.invalid'
+                : 'herdList.create.errors.server',
+          );
+        },
+      });
   }
 
   openHerd(_herd: HerdListItem): void {

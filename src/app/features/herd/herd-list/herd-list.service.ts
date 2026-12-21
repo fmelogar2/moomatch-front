@@ -1,17 +1,15 @@
-import { Injectable } from '@angular/core';
-import { Observable, of } from 'rxjs';
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable, catchError, forkJoin, map, of, switchMap } from 'rxjs';
+import { environment } from '../../../../environments/environment';
 
 export type ManagementSystem = 'GRAZING' | 'CONFINEMENT' | 'MIXED';
 export type HerdStatus = 'ACTIVE' | 'INACTIVE';
-export type HerdOptimizationState = 'OPTIMIZED' | 'NEEDS_UPDATE' | 'REVIEW_GENETICS';
 
-/**
- * List-row view-model over `HerdProfile` (docs/moomatch-HLD.md Data Model → Cow & Herd), with a
- * few display-only aggregates (headcount, avgTpi, tpiTrend, lastRunAt) that a real `/api/herds`
- * list endpoint would join in. Swapping the mock body below for `HttpClient.get<HerdListItem[]>`
- * against `${environment.apiBaseUrl}/herds` is a one-line change once Cow Profile Service exposes it.
- */
-export interface HerdListItem {
+export const MANAGEMENT_SYSTEMS: readonly ManagementSystem[] = ['GRAZING', 'CONFINEMENT', 'MIXED'];
+
+/** HerdProfile as returned by Cow Profile Service (GET/POST /api/herds). */
+export interface HerdProfile {
   id: string;
   farmId: string;
   name: string;
@@ -19,64 +17,50 @@ export interface HerdListItem {
   region: string | null;
   status: HerdStatus;
   createdAt: string;
-  headcount: number;
-  avgTpi: number;
-  tpiTrend: 'up' | 'down' | 'flat';
-  lastRunAtLabel: string;
-  optimizationState: HerdOptimizationState;
-  tpiHistory: number[];
+}
+
+/** List row: the herd plus its headcount (null when the cow count could not be loaded). */
+export interface HerdListItem extends HerdProfile {
+  headcount: number | null;
+}
+
+/** Body of POST /api/herds (HERD-1/2/3). */
+export interface CreateHerdRequest {
+  name: string;
+  managementSystem: ManagementSystem;
+  region: string | null;
 }
 
 @Injectable({ providedIn: 'root' })
 export class HerdListService {
-  /** GET /api/herds (mock — see class Javadoc). */
+  private readonly http = inject(HttpClient);
+  private readonly baseUrl = environment.apiBaseUrl;
+
+  /**
+   * Herds of the caller's farm (GET /api/herds, tenant-scoped server-side), each with its
+   * headcount from GET /api/cows?herdId=. A failed count shows as unknown instead of failing
+   * the whole list.
+   */
   list(): Observable<HerdListItem[]> {
-    return of([
-      {
-        id: 'herd-1',
-        farmId: 'farm-1',
-        name: 'Main Milking Herd',
-        managementSystem: 'CONFINEMENT',
-        region: 'Wisconsin',
-        status: 'ACTIVE',
-        createdAt: '2022-03-01T00:00:00Z',
-        headcount: 452,
-        avgTpi: 2845,
-        tpiTrend: 'up',
-        lastRunAtLabel: 'herdList.today0430',
-        optimizationState: 'OPTIMIZED',
-        tpiHistory: [2680, 2705, 2718, 2740, 2765, 2790, 2810, 2825, 2845],
-      },
-      {
-        id: 'herd-2',
-        farmId: 'farm-1',
-        name: 'North Barn Heifers',
-        managementSystem: 'MIXED',
-        region: 'Wisconsin',
-        status: 'ACTIVE',
-        createdAt: '2022-06-15T00:00:00Z',
-        headcount: 128,
-        avgTpi: 2910,
-        tpiTrend: 'flat',
-        lastRunAtLabel: 'herdList.oct24',
-        optimizationState: 'NEEDS_UPDATE',
-        tpiHistory: [2900, 2895, 2905, 2900, 2908, 2905, 2910, 2909, 2910],
-      },
-      {
-        id: 'herd-3',
-        farmId: 'farm-1',
-        name: 'Pasture Group B',
-        managementSystem: 'GRAZING',
-        region: 'Vermont',
-        status: 'ACTIVE',
-        createdAt: '2023-01-10T00:00:00Z',
-        headcount: 85,
-        avgTpi: 2650,
-        tpiTrend: 'down',
-        lastRunAtLabel: 'herdList.oct12',
-        optimizationState: 'REVIEW_GENETICS',
-        tpiHistory: [2720, 2705, 2690, 2685, 2670, 2665, 2660, 2655, 2650],
-      },
-    ]);
+    return this.http.get<HerdProfile[]>(`${this.baseUrl}/herds`).pipe(
+      switchMap((herds) => {
+        if (herds.length === 0) {
+          return of([] as HerdListItem[]);
+        }
+        return forkJoin(
+          herds.map((herd) =>
+            this.http.get<unknown[]>(`${this.baseUrl}/cows`, { params: { herdId: herd.id } }).pipe(
+              map((cows): HerdListItem => ({ ...herd, headcount: cows.length })),
+              catchError(() => of<HerdListItem>({ ...herd, headcount: null })),
+            ),
+          ),
+        );
+      }),
+    );
+  }
+
+  /** POST /api/herds — the server assigns the farm from the caller's identity. */
+  create(request: CreateHerdRequest): Observable<HerdProfile> {
+    return this.http.post<HerdProfile>(`${this.baseUrl}/herds`, request);
   }
 }

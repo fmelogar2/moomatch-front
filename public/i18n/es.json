@@ -403,7 +403,11 @@
     "allHerds": "Todos los Rebaños",
     "editRole": "Editar Rol",
     "deactivate": "Desactivar",
-    "reactivate": "Reactivar"
+    "reactivate": "Reactivar",
+    "assignedHerds": "Rebaños asignados",
+    "noHerds": "Sin rebaños asignados",
+    "noHerdsHint": "Sin rebaños asignados, el técnico no verá ningún rebaño.",
+    "herdSaveError": "No se pudieron guardar los rebaños. Verifica que sean de esta granja."
   },
   "herdOptimizationSetup": {
     "subtitle": "Configura los parámetros para la corrida de cruzamiento por lotes. Establece restricciones para asegurar la diversidad genética y cumplir los objetivos de inventario.",

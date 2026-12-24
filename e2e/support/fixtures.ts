@@ -155,6 +155,12 @@ export async function mockBackend(page: Page, options: MockBackendOptions = {}):
     { id: 'herd-2', farmId: 'farm-1', name: 'Old Herd', managementSystem: 'GRAZING', region: null, status: 'INACTIVE', createdAt: '2025-01-01T00:00:00Z' },
   ];
 
+  // Farm users for the user-management screen; PUT .../herds updates them (HERD-4).
+  const users: { id: string; email: string; role: string; status: string; herdAccess: string[]; lastLoginAt: string | null }[] = [
+    { id: 'user-1', email: TEST_USER.email, role: 'FARM_ADMIN', status: 'ACTIVE', herdAccess: [], lastLoginAt: null },
+    { id: 'user-2', email: 'tech@farm.test', role: 'BREEDER_TECHNICIAN', status: 'ACTIVE', herdAccess: ['herd-1'], lastLoginAt: null },
+  ];
+
   await page.route('**/api/**', async (route) => {
     const request = route.request();
     if (request.method() === 'OPTIONS') {
@@ -192,6 +198,26 @@ export async function mockBackend(page: Page, options: MockBackendOptions = {}):
         return;
       }
       await fulfillJson(route, PLATFORM_FIXTURES[path.split('/').pop() as keyof typeof PLATFORM_FIXTURES]);
+      return;
+    }
+    if (path.endsWith('/backoffice/users') && request.method() === 'GET') {
+      await fulfillJson(route, users);
+      return;
+    }
+    if (path.endsWith('/backoffice/users/invitations') && request.method() === 'GET') {
+      await fulfillJson(route, []);
+      return;
+    }
+    const herdsOfUser = path.match(/\/backoffice\/users\/([^/]+)\/herds$/);
+    if (herdsOfUser && request.method() === 'PUT') {
+      const user = users.find((u) => u.id === herdsOfUser[1]);
+      const { herdIds } = request.postDataJSON() as { herdIds: string[] };
+      if (!user || herdIds.some((id) => !herds.some((h) => h.id === id))) {
+        await fulfillJson(route, { message: 'Herd not found' }, 404);
+        return;
+      }
+      user.herdAccess = herdIds;
+      await fulfillJson(route, user);
       return;
     }
     if (path.endsWith('/backoffice/farms/me')) {

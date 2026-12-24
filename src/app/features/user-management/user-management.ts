@@ -6,6 +6,8 @@ import { TranslocoModule } from '@jsverse/transloco';
 import { AuthService, UserRole } from '../../core/auth.service';
 import { ConfirmDialogService } from '../../shared/ui/confirm-dialog/confirm-dialog.service';
 import { StatusPillComponent, StatusTone } from '../../shared/ui/status-pill/status-pill';
+import { Observable, of, switchMap } from 'rxjs';
+import { assignableHerds, HerdAccessView, herdAccessView, HerdOption, toggleHerd } from './herd-access';
 import { InvitationSummary, UserManagementService, UserStatus, UserSummary } from './user-management.service';
 
 const STATUS_TONE: Record<UserStatus, StatusTone> = {
@@ -38,10 +40,15 @@ export class UserManagementComponent implements OnInit {
   readonly invitations = signal<InvitationSummary[]>([]);
   readonly showInviteForm = signal(false);
   readonly editingUserId = signal<string | null>(null);
+  readonly herds = signal<HerdOption[]>([]);
+  /** Set when the server refuses a herd assignment, so the admin knows nothing was saved. */
+  readonly herdError = signal(false);
 
   inviteEmail = '';
   inviteRole: UserRole = 'BREEDER_TECHNICIAN';
   editRole: UserRole = 'BREEDER_TECHNICIAN';
+  inviteHerds: string[] = [];
+  editHerds: string[] = [];
 
   ngOnInit(): void {
     const admin = this.auth.profile()?.role === 'FARM_ADMIN';
@@ -56,6 +63,23 @@ export class UserManagementComponent implements OnInit {
   private reload(): void {
     this.service.list().subscribe((users) => this.users.set(users));
     this.service.listInvitations().subscribe((invitations) => this.invitations.set(invitations));
+    this.service.listHerds().subscribe({ next: (herds) => this.herds.set(herds), error: () => this.herds.set([]) });
+  }
+
+  herdAccess(user: UserSummary): HerdAccessView {
+    return herdAccessView(user.role, user.herdAccess, this.herds());
+  }
+
+  herdChoices(assigned: readonly string[]): HerdOption[] {
+    return assignableHerds(this.herds(), assigned);
+  }
+
+  toggleInviteHerd(herdId: string): void {
+    this.inviteHerds = toggleHerd(this.inviteHerds, herdId);
+  }
+
+  toggleEditHerd(herdId: string): void {
+    this.editHerds = toggleHerd(this.editHerds, herdId);
   }
 
   get activeCount(): number {
@@ -86,8 +110,11 @@ export class UserManagementComponent implements OnInit {
     if (!this.inviteEmail) {
       return;
     }
-    this.service.invite({ email: this.inviteEmail, role: this.inviteRole, herdScope: null }).subscribe(() => {
+    // HERD-4: a technician is invited with the herds they will work with; an admin sees all.
+    const herdScope = this.inviteRole === 'BREEDER_TECHNICIAN' ? this.inviteHerds : null;
+    this.service.invite({ email: this.inviteEmail, role: this.inviteRole, herdScope }).subscribe(() => {
       this.inviteEmail = '';
+      this.inviteHerds = [];
       this.showInviteForm.set(false);
       this.reload();
     });
@@ -96,6 +123,8 @@ export class UserManagementComponent implements OnInit {
   startEdit(user: UserSummary): void {
     this.editingUserId.set(user.id);
     this.editRole = user.role;
+    this.editHerds = [...user.herdAccess];
+    this.herdError.set(false);
   }
 
   cancelEdit(): void {
@@ -103,10 +132,19 @@ export class UserManagementComponent implements OnInit {
   }
 
   saveRole(user: UserSummary): void {
-    this.service.changeRole(user.id, { role: this.editRole, herdScope: user.herdAccess }).subscribe(() => {
-      this.editingUserId.set(null);
-      this.reload();
-    });
+    // The role change keeps the herds (herdScope null); a technician's herds are then saved
+    // through the assignment endpoint, which checks they belong to the farm.
+    const role$: Observable<unknown> =
+      this.editRole === user.role ? of(null) : this.service.changeRole(user.id, { role: this.editRole, herdScope: null });
+    role$
+      .pipe(switchMap(() => (this.editRole === 'BREEDER_TECHNICIAN' ? this.service.assignHerds(user.id, this.editHerds) : of(null))))
+      .subscribe({
+        next: () => {
+          this.editingUserId.set(null);
+          this.reload();
+        },
+        error: () => this.herdError.set(true),
+      });
   }
 
   async deactivate(user: UserSummary): Promise<void> {

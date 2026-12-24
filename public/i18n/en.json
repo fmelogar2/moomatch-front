@@ -403,7 +403,11 @@
     "allHerds": "All Herds",
     "editRole": "Edit Role",
     "deactivate": "Deactivate",
-    "reactivate": "Reactivate"
+    "reactivate": "Reactivate",
+    "assignedHerds": "Assigned herds",
+    "noHerds": "No herds assigned",
+    "noHerdsHint": "With no herd assigned, the technician sees no herd.",
+    "herdSaveError": "The herds could not be saved. Check that they belong to this farm."
   },
   "herdOptimizationSetup": {
     "subtitle": "Configure parameters for the batch mating run. Set constraints to ensure genetic diversity and meet inventory targets.",

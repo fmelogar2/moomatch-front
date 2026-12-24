@@ -19,6 +19,8 @@ export interface MockBackendOptions {
   role?: TestRole;
   /** Return 404 from /users/provision (signed-in Firebase user without an invitation). */
   noInvitation?: boolean;
+  /** Mark the signed-in user as platform owner and serve /backoffice/platform/*. */
+  platformOwner?: boolean;
 }
 
 export const TEST_USER = {
@@ -62,6 +64,21 @@ async function fulfillJson(route: Route, body: unknown, status = 200): Promise<v
     body: JSON.stringify(body),
   });
 }
+
+const PLATFORM_FIXTURES = {
+  overview: { farms: 2, users: 2, activeUsers: 2, pendingInvitations: 1, usersSeenLast7Days: 1, usersSeenLast30Days: 2, neverLoggedIn: 0 },
+  users: [
+    { id: 'user-1', email: TEST_USER.email, farmId: 'farm-1', farmName: 'Finca E2E', role: 'FARM_ADMIN', status: 'ACTIVE', platformOwner: true, createdAt: '2026-11-01T10:00:00Z', lastLoginAt: '2026-12-20T09:00:00Z', loginCount: 12 },
+    { id: 'user-2', email: 'tech@other.farm', farmId: 'farm-2', farmName: 'Other Farm', role: 'BREEDER_TECHNICIAN', status: 'ACTIVE', platformOwner: false, createdAt: '2026-12-01T10:00:00Z', lastLoginAt: '2026-12-02T08:30:00Z', loginCount: 1 },
+  ],
+  logins: [
+    { userId: 'user-1', email: TEST_USER.email, farmId: 'farm-1', farmName: 'Finca E2E', occurredAt: '2026-12-20T09:00:00Z', firstLogin: false },
+    { userId: 'user-2', email: 'tech@other.farm', farmId: 'farm-2', farmName: 'Other Farm', occurredAt: '2026-12-02T08:30:00Z', firstLogin: true },
+  ],
+  invitations: [
+    { id: 'inv-1', email: 'new@other.farm', farmId: 'farm-2', farmName: 'Other Farm', role: 'BREEDER_TECHNICIAN', status: 'PENDING', createdAt: '2026-12-10T10:00:00Z', expiresAt: '2027-01-10T10:00:00Z' },
+  ],
+};
 
 /** Installs the fake Firebase + API routes on a page. Call before the first navigation. */
 export async function mockBackend(page: Page, options: MockBackendOptions = {}): Promise<void> {
@@ -132,6 +149,12 @@ export async function mockBackend(page: Page, options: MockBackendOptions = {}):
     }),
   );
 
+  // Mutable per test, so a herd created through POST /api/herds shows up in the next GET.
+  const herds: Record<string, unknown>[] = [
+    { id: 'herd-1', farmId: 'farm-1', name: 'Main Herd', managementSystem: 'CONFINEMENT', region: 'Antioquia', status: 'ACTIVE', createdAt: '2026-01-01T00:00:00Z' },
+    { id: 'herd-2', farmId: 'farm-1', name: 'Old Herd', managementSystem: 'GRAZING', region: null, status: 'INACTIVE', createdAt: '2025-01-01T00:00:00Z' },
+  ];
+
   await page.route('**/api/**', async (route) => {
     const request = route.request();
     if (request.method() === 'OPTIONS') {
@@ -159,11 +182,44 @@ export async function mockBackend(page: Page, options: MockBackendOptions = {}):
         status: 'ACTIVE',
         herdAccess: ['herd-1'],
         lastLoginAt: null,
+        platformOwner: options.platformOwner === true,
       });
+      return;
+    }
+    if (path.includes('/backoffice/platform/')) {
+      if (!options.platformOwner) {
+        await fulfillJson(route, { message: 'Only the platform owner can see platform-wide data.' }, 403);
+        return;
+      }
+      await fulfillJson(route, PLATFORM_FIXTURES[path.split('/').pop() as keyof typeof PLATFORM_FIXTURES]);
       return;
     }
     if (path.endsWith('/backoffice/farms/me')) {
       await fulfillJson(route, { id: 'farm-1', name: 'Finca E2E', mfaRequired: false });
+      return;
+    }
+    if (path.endsWith('/api/herds') && request.method() === 'GET') {
+      await fulfillJson(route, herds);
+      return;
+    }
+    if (path.endsWith('/api/herds') && request.method() === 'POST') {
+      const body = request.postDataJSON() as { name: string; managementSystem: string; region: string | null };
+      const created = { id: `herd-${herds.length + 1}`, farmId: 'farm-1', status: 'ACTIVE', createdAt: new Date().toISOString(), ...body };
+      herds.push(created);
+      await fulfillJson(route, created);
+      return;
+    }
+    if (path.endsWith('/api/cows') && request.method() === 'GET') {
+      const herdId = new URL(request.url()).searchParams.get('herdId');
+      await fulfillJson(route, herdId === 'herd-1' ? [{ id: 'cow-1' }, { id: 'cow-2' }] : []);
+      return;
+    }
+    if (path.endsWith('/api/cows/bulk')) {
+      const { cows } = request.postDataJSON() as { cows: { identifier: string }[] };
+      await fulfillJson(route, {
+        created: cows.map((c, i) => ({ identifier: c.identifier, cowId: `cow-${i}` })),
+        duplicates: [],
+      });
       return;
     }
     await fulfillJson(route, { message: 'e2e: backend not available' }, 503);

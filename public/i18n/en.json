@@ -12,7 +12,8 @@
     "wholeHerdOptimization": "Whole-Herd Optimization",
     "programConfiguration": "Program Configuration",
     "userManagement": "User Management",
-    "logout": "Log Out"
+    "logout": "Log Out",
+    "platformAdmin": "Platform Administration"
   },
   "login": {
     "welcomeBack": "Welcome Back",
@@ -91,21 +92,39 @@
     "activeHerds": "Active Herds",
     "herdName": "Herd Name",
     "headcount": "Headcount",
-    "avgTpi": "Avg TPI",
-    "lastRun": "Last Run",
     "status": {
       "label": "Status",
-      "optimized": "Optimized",
-      "needsUpdate": "Needs Update",
-      "reviewGenetics": "Review Genetics"
+      "active": "Active",
+      "inactive": "Inactive"
     },
-    "engineStatus": "Engine Status",
-    "engineOnline": "Predictive Engine Online",
-    "nextRun": "Next automated run scheduled for 02:00 AM.",
-    "tpiTrend": "Herd TPI Trend",
-    "today0430": "Today, 04:30",
-    "oct24": "Oct 24, 2023",
-    "oct12": "Oct 12, 2023"
+    "managementSystemLabel": "Management System",
+    "region": "Region",
+    "managementSystem": {
+      "GRAZING": "Grazing",
+      "CONFINEMENT": "Confinement",
+      "MIXED": "Mixed"
+    },
+    "loading": "Loading herds…",
+    "loadError": "Could not load herds.",
+    "retry": "Retry",
+    "empty": "No herds yet. Create the first one with \"Create New Herd\".",
+    "create": {
+      "title": "New herd",
+      "name": "Name",
+      "managementSystem": "Management system",
+      "selectManagementSystem": "Select…",
+      "region": "Region (optional)",
+      "cancel": "Cancel",
+      "save": "Create herd",
+      "saving": "Creating…",
+      "errors": {
+        "nameRequired": "Name is required.",
+        "managementSystemRequired": "Select a management system.",
+        "invalid": "The server rejected the herd data.",
+        "network": "Could not reach the server.",
+        "server": "Could not create the herd. Please try again."
+      }
+    }
   },
   "cowIntake": {
     "title": "Manual Cow Intake",
@@ -228,11 +247,18 @@
     "summaryValid": "{{count}} valid",
     "summaryInvalid": "{{count}} with errors",
     "ignoredColumns": "Ignored columns (not recognized): {{columns}}",
-    "invalidHint": "Rows with errors are skipped. Fix them in your file and import it again; already-imported identifiers will be reported as duplicates by the server.",
+    "invalidHint": "Rows with errors are skipped. Fix them in your file and import it again; cows already in the herd are skipped.",
     "statusOk": "Ready",
     "statusError": "Error",
     "doneTitle": "{{count}} cows imported",
     "doneSkipped": "{{count}} rows with errors were skipped.",
+    "herd": "Herd",
+    "chooseHerd": "Choose a herd",
+    "herdsError": "Could not load your herds.",
+    "retry": "Retry",
+    "noHerds": "Your farm has no active herds. Create one before importing.",
+    "importError": "The cows could not be saved. Nothing was imported; try again.",
+    "doneDuplicates": "{{count}} were already in the herd and were skipped: {{identifiers}}",
     "goToHerds": "Go to Herds",
     "importAnother": "Import Another File",
     "error": {
@@ -450,5 +476,40 @@
     },
     "daysAgo": "3 days ago",
     "monthAgo": "1 month ago"
+  },
+  "platformAdmin": {
+    "subtitle": "Every registered user across all farms, and when they last came in.",
+    "loadError": "Could not load platform data. Check that backoffice-service is running and your account is the platform owner.",
+    "farms": "Farms",
+    "users": "Registered users",
+    "seen7": "Active last 7 days",
+    "seen30": "Active last 30 days",
+    "pending": "Pending invitations",
+    "never": "Never signed in",
+    "tabUsers": "Users",
+    "tabLogins": "Recent sign-ins",
+    "tabInvitations": "Invitations",
+    "search": "Search by email or farm",
+    "user": "User",
+    "farm": "Farm",
+    "role": "Role",
+    "status": "Status",
+    "registered": "Registered",
+    "lastLogin": "Last sign-in",
+    "logins": "Sign-ins",
+    "owner": "Owner",
+    "when": "When",
+    "firstLogin": "First sign-in",
+    "invited": "Invited",
+    "expires": "Expires",
+    "empty": "Nothing to show yet.",
+    "note": "A sign-in is counted each time someone opens MooMatch with their account (new login or a saved session).",
+    "invitation": {
+      "PENDING": "Pending",
+      "ACCEPTED": "Accepted",
+      "REVOKED": "Revoked",
+      "EXPIRED": "Expired"
+    },
+    "refresh": "Refresh"
   }
 }

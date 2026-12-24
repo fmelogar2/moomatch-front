@@ -12,7 +12,8 @@
     "wholeHerdOptimization": "Optimización de Rebaño Completo",
     "programConfiguration": "Configuración de Programa",
     "userManagement": "Gestión de Usuarios",
-    "logout": "Cerrar Sesión"
+    "logout": "Cerrar Sesión",
+    "platformAdmin": "Administración de Plataforma"
   },
   "login": {
     "welcomeBack": "Bienvenido de Nuevo",
@@ -91,21 +92,39 @@
     "activeHerds": "Rebaños Activos",
     "herdName": "Nombre del Rebaño",
     "headcount": "Cantidad de Cabezas",
-    "avgTpi": "TPI Promedio",
-    "lastRun": "Última Corrida",
     "status": {
       "label": "Estado",
-      "optimized": "Optimizado",
-      "needsUpdate": "Necesita Actualización",
-      "reviewGenetics": "Revisar Genética"
+      "active": "Activo",
+      "inactive": "Inactivo"
     },
-    "engineStatus": "Estado del Motor",
-    "engineOnline": "Motor Predictivo en Línea",
-    "nextRun": "Próxima corrida automática programada para las 02:00 AM.",
-    "tpiTrend": "Tendencia de TPI del Rebaño",
-    "today0430": "Hoy, 04:30",
-    "oct24": "24 oct. 2023",
-    "oct12": "12 oct. 2023"
+    "managementSystemLabel": "Sistema de Manejo",
+    "region": "Región",
+    "managementSystem": {
+      "GRAZING": "Pastoreo",
+      "CONFINEMENT": "Confinamiento",
+      "MIXED": "Mixto"
+    },
+    "loading": "Cargando rebaños…",
+    "loadError": "No se pudieron cargar los rebaños.",
+    "retry": "Reintentar",
+    "empty": "Aún no hay rebaños. Crea el primero con \"Crear Nuevo Rebaño\".",
+    "create": {
+      "title": "Nuevo rebaño",
+      "name": "Nombre",
+      "managementSystem": "Sistema de manejo",
+      "selectManagementSystem": "Selecciona…",
+      "region": "Región (opcional)",
+      "cancel": "Cancelar",
+      "save": "Crear rebaño",
+      "saving": "Creando…",
+      "errors": {
+        "nameRequired": "El nombre es obligatorio.",
+        "managementSystemRequired": "Selecciona un sistema de manejo.",
+        "invalid": "El servidor rechazó los datos del rebaño.",
+        "network": "No se pudo contactar al servidor.",
+        "server": "No se pudo crear el rebaño. Intenta de nuevo."
+      }
+    }
   },
   "cowIntake": {
     "title": "Ingesta Manual de Vaca",
@@ -228,11 +247,18 @@
     "summaryValid": "{{count}} válidas",
     "summaryInvalid": "{{count}} con errores",
     "ignoredColumns": "Columnas ignoradas (no reconocidas): {{columns}}",
-    "invalidHint": "Las filas con errores se omiten. Corrígelas en tu archivo y vuelve a importarlo; el servidor reportará como duplicadas las identificaciones ya importadas.",
+    "invalidHint": "Las filas con errores se omiten. Corrígelas en tu archivo y vuelve a importarlo; las vacas que ya están en el rebaño se omiten.",
     "statusOk": "Lista",
     "statusError": "Error",
     "doneTitle": "{{count}} vacas importadas",
     "doneSkipped": "Se omitieron {{count}} filas con errores.",
+    "herd": "Rebaño",
+    "chooseHerd": "Elige un rebaño",
+    "herdsError": "No se pudieron cargar tus rebaños.",
+    "retry": "Reintentar",
+    "noHerds": "Tu finca no tiene rebaños activos. Crea uno antes de importar.",
+    "importError": "No se pudieron guardar las vacas. No se importó ninguna; intenta de nuevo.",
+    "doneDuplicates": "{{count}} ya estaban en el rebaño y se omitieron: {{identifiers}}",
     "goToHerds": "Ir a rebaños",
     "importAnother": "Importar otro archivo",
     "error": {
@@ -450,5 +476,40 @@
     },
     "daysAgo": "Hace 3 días",
     "monthAgo": "Hace 1 mes"
+  },
+  "platformAdmin": {
+    "subtitle": "Todos los usuarios registrados en todas las fincas, y cuándo entraron por última vez.",
+    "loadError": "No se pudieron cargar los datos de la plataforma. Revisa que backoffice-service esté corriendo y que tu cuenta sea la dueña de la plataforma.",
+    "farms": "Fincas",
+    "users": "Usuarios registrados",
+    "seen7": "Activos últimos 7 días",
+    "seen30": "Activos últimos 30 días",
+    "pending": "Invitaciones pendientes",
+    "never": "Nunca han entrado",
+    "tabUsers": "Usuarios",
+    "tabLogins": "Accesos recientes",
+    "tabInvitations": "Invitaciones",
+    "search": "Buscar por correo o finca",
+    "user": "Usuario",
+    "farm": "Finca",
+    "role": "Rol",
+    "status": "Estado",
+    "registered": "Alta",
+    "lastLogin": "Último acceso",
+    "logins": "Accesos",
+    "owner": "Dueño",
+    "when": "Cuándo",
+    "firstLogin": "Primer acceso",
+    "invited": "Invitado",
+    "expires": "Vence",
+    "empty": "Todavía no hay nada que mostrar.",
+    "note": "Se cuenta un acceso cada vez que alguien abre MooMatch con su cuenta (inicio de sesión nuevo o sesión guardada).",
+    "invitation": {
+      "PENDING": "Pendiente",
+      "ACCEPTED": "Aceptada",
+      "REVOKED": "Revocada",
+      "EXPIRED": "Vencida"
+    },
+    "refresh": "Actualizar"
   }
 }

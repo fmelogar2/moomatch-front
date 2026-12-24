@@ -35,6 +35,8 @@ export interface MoomatchUserProfile {
   status: string;
   herdAccess: string[];
   lastLoginAt: string | null;
+  /** Platform owner: sees every farm's users and accesses (/platform). Older backends omit it. */
+  platformOwner?: boolean;
 }
 
 /**

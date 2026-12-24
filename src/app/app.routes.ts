@@ -69,6 +69,10 @@ export const routes: Routes = [
         path: 'users',
         loadComponent: () => import('./features/user-management/user-management').then((m) => m.UserManagementComponent),
       },
+      {
+        path: 'platform',
+        loadComponent: () => import('./features/platform-admin/platform-admin').then((m) => m.PlatformAdminComponent),
+      },
     ],
   },
   { path: '**', redirectTo: 'dashboard' },

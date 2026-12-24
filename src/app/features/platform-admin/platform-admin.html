@@ -1,0 +1,167 @@
+@if (allowed()) {
+  <main class="flex-1 overflow-y-auto p-lg bg-surface">
+    <div class="max-w-[1440px] mx-auto flex flex-col gap-xl">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-md">
+        <div>
+          <h1 class="font-headline-md text-headline-md text-primary mb-xs">{{ 'nav.platformAdmin' | transloco }}</h1>
+          <p class="font-body-md text-body-md text-on-surface-variant">{{ 'platformAdmin.subtitle' | transloco }}</p>
+        </div>
+        <button type="button" (click)="reload()" class="border border-outline-variant text-primary font-body-md text-body-md py-2 px-4 rounded flex items-center gap-2 hover:bg-surface-container-high transition-colors shrink-0">
+          <span class="material-symbols-outlined text-[20px]">refresh</span>
+          {{ 'platformAdmin.refresh' | transloco }}
+        </button>
+      </div>
+
+      @if (error()) {
+        <div role="alert" class="bg-error-container text-on-error-container rounded-lg p-md font-body-md text-body-md">{{ 'platformAdmin.loadError' | transloco }}</div>
+      } @else if (loading()) {
+        <p class="font-body-md text-body-md text-on-surface-variant">{{ 'common.loading' | transloco }}</p>
+      } @else {
+        @if (overview(); as o) {
+          <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-md">
+            @for (stat of [
+              { key: 'platformAdmin.farms', value: o.farms, icon: 'agriculture' },
+              { key: 'platformAdmin.users', value: o.users, icon: 'groups' },
+              { key: 'platformAdmin.seen7', value: o.usersSeenLast7Days, icon: 'today' },
+              { key: 'platformAdmin.seen30', value: o.usersSeenLast30Days, icon: 'calendar_month' },
+              { key: 'platformAdmin.pending', value: o.pendingInvitations, icon: 'schedule' },
+              { key: 'platformAdmin.never', value: o.neverLoggedIn, icon: 'person_off' }
+            ]; track stat.key) {
+              <div class="bg-surface-container-lowest p-md rounded-lg border border-outline-variant flex items-center gap-md">
+                <div class="w-10 h-10 rounded-full bg-secondary-container flex items-center justify-center text-secondary shrink-0">
+                  <span class="material-symbols-outlined text-[22px]">{{ stat.icon }}</span>
+                </div>
+                <div>
+                  <p class="font-body-sm text-body-sm text-on-surface-variant font-medium">{{ stat.key | transloco }}</p>
+                  <p class="font-headline-md text-headline-md text-primary">{{ stat.value }}</p>
+                </div>
+              </div>
+            }
+          </div>
+        }
+
+        <div class="bg-surface-container-lowest rounded-lg border border-outline-variant overflow-hidden flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-md border-b border-outline-variant px-sm" role="tablist">
+            <div class="flex">
+              @for (t of [
+                { id: 'users', key: 'platformAdmin.tabUsers', count: users().length },
+                { id: 'logins', key: 'platformAdmin.tabLogins', count: logins().length },
+                { id: 'invitations', key: 'platformAdmin.tabInvitations', count: invitations().length }
+              ]; track t.id) {
+                <button type="button" role="tab" [attr.aria-selected]="tab() === t.id" (click)="setTab($any(t.id))"
+                  class="px-md py-sm font-body-md text-body-md border-b-2 -mb-px transition-colors"
+                  [class]="tab() === t.id ? 'border-primary text-primary font-semibold' : 'border-transparent text-on-surface-variant hover:text-primary'">
+                  {{ t.key | transloco }} ({{ t.count }})
+                </button>
+              }
+            </div>
+            @if (tab() === 'users') {
+              <input type="search" [ngModel]="query()" (ngModelChange)="query.set($event)" name="platformSearch"
+                [placeholder]="'platformAdmin.search' | transloco" [attr.aria-label]="'platformAdmin.search' | transloco"
+                class="my-sm w-full sm:w-72 bg-surface-container-low border border-outline-variant rounded px-sm py-1 outline-none font-body-sm text-body-sm" />
+            }
+          </div>
+
+          <div class="overflow-x-auto">
+            @switch (tab()) {
+              @case ('users') {
+                <table class="w-full text-left border-collapse min-w-[900px]">
+                  <thead>
+                    <tr class="border-b border-outline-variant">
+                      <th class="py-2 px-sm font-label-caps text-label-caps text-on-surface-variant font-semibold">{{ 'platformAdmin.user' | transloco }}</th>
+                      <th class="py-2 px-sm font-label-caps text-label-caps text-on-surface-variant font-semibold">{{ 'platformAdmin.farm' | transloco }}</th>
+                      <th class="py-2 px-sm font-label-caps text-label-caps text-on-surface-variant font-semibold">{{ 'platformAdmin.role' | transloco }}</th>
+                      <th class="py-2 px-sm font-label-caps text-label-caps text-on-surface-variant font-semibold">{{ 'platformAdmin.status' | transloco }}</th>
+                      <th class="py-2 px-sm font-label-caps text-label-caps text-on-surface-variant font-semibold">{{ 'platformAdmin.registered' | transloco }}</th>
+                      <th class="py-2 px-sm font-label-caps text-label-caps text-on-surface-variant font-semibold">{{ 'platformAdmin.lastLogin' | transloco }}</th>
+                      <th class="py-2 px-sm font-label-caps text-label-caps text-on-surface-variant font-semibold text-right">{{ 'platformAdmin.logins' | transloco }}</th>
+                    </tr>
+                  </thead>
+                  <tbody class="font-body-sm text-body-sm text-on-surface">
+                    @for (u of filteredUsers(); track u.id) {
+                      <tr class="border-b border-outline-variant hover:bg-primary/5 transition-colors">
+                        <td class="py-sm px-sm">
+                          {{ u.email }}
+                          @if (u.platformOwner) {
+                            <span class="ml-1 inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-tertiary-fixed text-on-tertiary-fixed-variant">{{ 'platformAdmin.owner' | transloco }}</span>
+                          }
+                        </td>
+                        <td class="py-sm px-sm">{{ u.farmName ?? '—' }}</td>
+                        <td class="py-sm px-sm">
+                          <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-primary-container text-on-primary-container">{{ roleKey(u.role) | transloco }}</span>
+                        </td>
+                        <td class="py-sm px-sm"><app-status-pill [label]="userStatusKey(u.status) | transloco" [tone]="userStatusTone(u.status)" /></td>
+                        <td class="py-sm px-sm font-data-mono text-data-mono text-on-surface-variant">{{ u.createdAt | date: 'd MMM y' }}</td>
+                        <td class="py-sm px-sm font-data-mono text-data-mono text-on-surface-variant">{{ u.lastLoginAt ? (u.lastLoginAt | date: 'd MMM y, HH:mm') : '—' }}</td>
+                        <td class="py-sm px-sm font-data-mono text-data-mono text-right">{{ u.loginCount }}</td>
+                      </tr>
+                    } @empty {
+                      <tr><td colspan="7" class="py-md px-sm text-on-surface-variant">{{ 'platformAdmin.empty' | transloco }}</td></tr>
+                    }
+                  </tbody>
+                </table>
+              }
+              @case ('logins') {
+                <table class="w-full text-left border-collapse min-w-[700px]">
+                  <thead>
+                    <tr class="border-b border-outline-variant">
+                      <th class="py-2 px-sm font-label-caps text-label-caps text-on-surface-variant font-semibold">{{ 'platformAdmin.when' | transloco }}</th>
+                      <th class="py-2 px-sm font-label-caps text-label-caps text-on-surface-variant font-semibold">{{ 'platformAdmin.user' | transloco }}</th>
+                      <th class="py-2 px-sm font-label-caps text-label-caps text-on-surface-variant font-semibold">{{ 'platformAdmin.farm' | transloco }}</th>
+                      <th class="py-2 px-sm"></th>
+                    </tr>
+                  </thead>
+                  <tbody class="font-body-sm text-body-sm text-on-surface">
+                    @for (l of logins(); track $index) {
+                      <tr class="border-b border-outline-variant">
+                        <td class="py-sm px-sm font-data-mono text-data-mono text-on-surface-variant">{{ l.occurredAt | date: 'd MMM y, HH:mm:ss' }}</td>
+                        <td class="py-sm px-sm">{{ l.email ?? '—' }}</td>
+                        <td class="py-sm px-sm">{{ l.farmName ?? '—' }}</td>
+                        <td class="py-sm px-sm">
+                          @if (l.firstLogin) {
+                            <app-status-pill [label]="'platformAdmin.firstLogin' | transloco" tone="info" />
+                          }
+                        </td>
+                      </tr>
+                    } @empty {
+                      <tr><td colspan="4" class="py-md px-sm text-on-surface-variant">{{ 'platformAdmin.empty' | transloco }}</td></tr>
+                    }
+                  </tbody>
+                </table>
+              }
+              @case ('invitations') {
+                <table class="w-full text-left border-collapse min-w-[800px]">
+                  <thead>
+                    <tr class="border-b border-outline-variant">
+                      <th class="py-2 px-sm font-label-caps text-label-caps text-on-surface-variant font-semibold">{{ 'platformAdmin.user' | transloco }}</th>
+                      <th class="py-2 px-sm font-label-caps text-label-caps text-on-surface-variant font-semibold">{{ 'platformAdmin.farm' | transloco }}</th>
+                      <th class="py-2 px-sm font-label-caps text-label-caps text-on-surface-variant font-semibold">{{ 'platformAdmin.role' | transloco }}</th>
+                      <th class="py-2 px-sm font-label-caps text-label-caps text-on-surface-variant font-semibold">{{ 'platformAdmin.status' | transloco }}</th>
+                      <th class="py-2 px-sm font-label-caps text-label-caps text-on-surface-variant font-semibold">{{ 'platformAdmin.invited' | transloco }}</th>
+                      <th class="py-2 px-sm font-label-caps text-label-caps text-on-surface-variant font-semibold">{{ 'platformAdmin.expires' | transloco }}</th>
+                    </tr>
+                  </thead>
+                  <tbody class="font-body-sm text-body-sm text-on-surface">
+                    @for (i of invitations(); track i.id) {
+                      <tr class="border-b border-outline-variant">
+                        <td class="py-sm px-sm">{{ i.email }}</td>
+                        <td class="py-sm px-sm">{{ i.farmName ?? '—' }}</td>
+                        <td class="py-sm px-sm">{{ roleKey(i.role) | transloco }}</td>
+                        <td class="py-sm px-sm"><app-status-pill [label]="'platformAdmin.invitation.' + i.status | transloco" [tone]="invitationTone(i.status)" /></td>
+                        <td class="py-sm px-sm font-data-mono text-data-mono text-on-surface-variant">{{ i.createdAt | date: 'd MMM y' }}</td>
+                        <td class="py-sm px-sm font-data-mono text-data-mono text-on-surface-variant">{{ i.expiresAt | date: 'd MMM y' }}</td>
+                      </tr>
+                    } @empty {
+                      <tr><td colspan="6" class="py-md px-sm text-on-surface-variant">{{ 'platformAdmin.empty' | transloco }}</td></tr>
+                    }
+                  </tbody>
+                </table>
+              }
+            }
+          </div>
+        </div>
+        <p class="font-body-sm text-body-sm text-on-surface-variant">{{ 'platformAdmin.note' | transloco }}</p>
+      }
+    </div>
+  </main>
+}

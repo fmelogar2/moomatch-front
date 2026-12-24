@@ -57,7 +57,7 @@ npm run e2e:ui                     # interactive UI mode
 
 Signed-in screens are tested without a real Firebase account or backend: `e2e/support/fixtures.ts`
 intercepts Firebase Auth's REST calls (identitytoolkit/securetoken) and returns an unsigned test
-token, and fakes `/api/**` (user provisioning and farm; every other API call answers 503 so each
+token, and fakes `/api/**` (user provisioning, farm, herds and bulk cow import; every other API call answers 503 so each
 service falls back to its in-app mock data, the same as local dev without `moomatch-service`).
 Use the `adminPage` fixture to get a page already signed in as `FARM_ADMIN`, or `mockBackend(page,
 { role: 'BREEDER_TECHNICIAN' })` + `signIn(page)` for other roles.

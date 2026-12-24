@@ -1,7 +1,8 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { TranslocoModule } from '@jsverse/transloco';
-import { BulkIntakeResult, CowIntakeService } from '../cow-intake/cow-intake.service';
+import { BulkIntakeResult, CowIntakeService, HerdOption } from '../cow-intake/cow-intake.service';
 import {
   IMPORT_COLUMNS,
   ImportColumn,
@@ -24,7 +25,7 @@ type ImportStage = 'select' | 'preview' | 'done';
 @Component({
   selector: 'app-cow-import',
   standalone: true,
-  imports: [TranslocoModule, RouterLink],
+  imports: [TranslocoModule, FormsModule, RouterLink],
   templateUrl: './cow-import.html',
 })
 export class CowImportComponent {
@@ -37,7 +38,12 @@ export class CowImportComponent {
   readonly readError = signal(false);
   readonly result = signal<ImportParseResult | null>(null);
   readonly importing = signal(false);
-  readonly imported = signal<BulkIntakeResult[]>([]);
+  readonly importError = signal(false);
+  readonly imported = signal<BulkIntakeResult | null>(null);
+  /** null while loading or when the request failed (see herdsError). */
+  readonly herds = signal<HerdOption[] | null>(null);
+  readonly herdsError = signal(false);
+  readonly herdId = signal('');
   readonly showColumns = signal(false);
   readonly dragOver = signal(false);
 
@@ -47,6 +53,21 @@ export class CowImportComponent {
   readonly invalidRows = computed(() =>
     (this.result()?.rows ?? []).filter((r) => r.payload === null),
   );
+
+  constructor() {
+    this.loadHerds();
+  }
+
+  loadHerds(): void {
+    this.herdsError.set(false);
+    this.cowIntakeService.listActiveHerds().subscribe({
+      next: (herds) => {
+        this.herds.set(herds);
+        if (herds.length === 1) this.herdId.set(herds[0].id);
+      },
+      error: () => this.herdsError.set(true),
+    });
+  }
 
   async onFileSelected(event: Event): Promise<void> {
     const input = event.target as HTMLInputElement;
@@ -101,15 +122,19 @@ export class CowImportComponent {
 
   importValid(): void {
     const payloads = this.validRows().map((r) => r.payload!);
-    if (payloads.length === 0) return;
+    if (payloads.length === 0 || !this.herdId()) return;
     this.importing.set(true);
-    this.cowIntakeService.submitBulkIntake(payloads).subscribe({
-      next: (created) => {
-        this.imported.set(created);
+    this.importError.set(false);
+    this.cowIntakeService.submitBulkIntake(this.herdId(), payloads).subscribe({
+      next: (result) => {
+        this.imported.set(result);
         this.stage.set('done');
         this.importing.set(false);
       },
-      error: () => this.importing.set(false),
+      error: () => {
+        this.importError.set(true);
+        this.importing.set(false);
+      },
     });
   }
 
@@ -117,7 +142,8 @@ export class CowImportComponent {
     this.stage.set('select');
     this.fileName.set(null);
     this.result.set(null);
-    this.imported.set([]);
+    this.imported.set(null);
+    this.importError.set(false);
     this.readError.set(false);
   }
 

@@ -37,6 +37,47 @@ test.describe('Bulk cow import', () => {
     await expect(page).toHaveURL(/\/herds$/);
   });
 
+  test('sends the chosen herd and reports cows it already has', async ({ adminPage: page }) => {
+    await page.route('**/api/herds', (route) =>
+      route.fulfill({
+        json: [
+          { id: 'herd-a', name: 'North', status: 'ACTIVE' },
+          { id: 'herd-b', name: 'South', status: 'ACTIVE' },
+        ],
+      }),
+    );
+    let body: { herdId: string; cows: Record<string, unknown>[] } | undefined;
+    await page.route('**/api/cows/bulk', (route) => {
+      body = route.request().postDataJSON();
+      return route.fulfill({
+        json: { created: [{ identifier: 'CO 2', cowId: 'c2' }], duplicates: ['CO 1'] },
+      });
+    });
+    await page.reload();
+    await page
+      .locator('#cow-import-file')
+      .setInputFiles(csvFile('herd.csv', 'identifier,fat_percent\nCO 1,3.8\nCO 2,\n'));
+
+    const importButton = page.getByRole('button', { name: 'Import 2 Valid Cows' });
+    await expect(importButton).toBeDisabled();
+    await page.getByLabel('Herd', { exact: true }).selectOption({ label: 'South' });
+    await importButton.click();
+
+    await expect(page.getByRole('status')).toContainText('1 cows imported');
+    await expect(page.getByRole('status')).toContainText('already in the herd and were skipped: CO 1');
+    expect(body?.herdId).toBe('herd-b');
+    expect(body?.cows[0]).toMatchObject({ identifier: 'CO 1', production: { fatPercent: 3.8 } });
+  });
+
+  test('keeps the file on screen when saving fails', async ({ adminPage: page }) => {
+    await page.route('**/api/cows/bulk', (route) => route.fulfill({ status: 500, json: {} }));
+    await page.locator('#cow-import-file').setInputFiles(csvFile('herd.csv', 'identifier\nCO 1\n'));
+    await page.getByRole('button', { name: 'Import 1 Valid Cows' }).click();
+
+    await expect(page.getByRole('alert')).toContainText('The cows could not be saved');
+    await expect(page.getByRole('button', { name: 'Import 1 Valid Cows' })).toBeEnabled();
+  });
+
   test('shows per-row errors and imports only the valid rows', async ({ adminPage: page }) => {
     await page
       .locator('#cow-import-file')

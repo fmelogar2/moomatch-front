@@ -180,6 +180,37 @@ test.describe('User management (admin)', () => {
     await expect(page.locator('input[name="inviteEmail"]')).toHaveCount(0);
   });
 
+  test('shows each technician’s herds and lets the admin change them (HERD-4)', async ({ adminPage: page }) => {
+    const techRow = page.getByRole('row', { name: /tech@farm\.test/ });
+    await expect(techRow).toContainText('Main Herd');
+    await expect(page.getByRole('row', { name: /e2e\.admin@moomatch\.test/ })).toContainText('All Herds');
+
+    await techRow.getByRole('button', { name: 'Edit Role' }).click();
+    const herds = page.getByTestId('edit-herds-user-2');
+    await expect(herds.getByRole('checkbox', { name: 'Main Herd' })).toBeChecked();
+    // Inactive herds that are not assigned are not offered.
+    await expect(herds.getByRole('checkbox', { name: 'Old Herd' })).toHaveCount(0);
+
+    await herds.getByRole('checkbox', { name: 'Main Herd' }).uncheck();
+    await expect(herds).toContainText('With no herd assigned, the technician sees no herd.');
+    const saved = page.waitForRequest((r) => r.url().endsWith('/backoffice/users/user-2/herds') && r.method() === 'PUT');
+    await techRow.getByRole('button', { name: 'Save' }).click();
+
+    expect((await saved).postDataJSON()).toEqual({ herdIds: [] });
+    await expect(techRow).toContainText('No herds assigned');
+  });
+
+  test('invites a technician with the herds they will work with', async ({ adminPage: page }) => {
+    await page.getByRole('button', { name: 'Invite User' }).click();
+    await page.locator('input[name="inviteEmail"]').fill('scoped.tech@farm.test');
+    await page.getByTestId('invite-herds').getByRole('checkbox', { name: 'Main Herd' }).check();
+
+    const sent = page.waitForRequest((r) => r.url().endsWith('/backoffice/users/invitations') && r.method() === 'POST');
+    await page.getByRole('button', { name: 'Send Invite' }).click();
+
+    expect((await sent).postDataJSON()).toEqual({ email: 'scoped.tech@farm.test', role: 'BREEDER_TECHNICIAN', herdScope: ['herd-1'] });
+  });
+
   test('opens and cancels the role editor', async ({ adminPage: page }) => {
     await page.getByRole('button', { name: 'Edit Role' }).first().click();
     const cancel = page.getByRole('button', { name: 'Cancel' });

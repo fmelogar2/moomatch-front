@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, of } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { UserRole } from '../../core/auth.service';
+import { HerdOption } from './herd-access';
 
 export type UserStatus = 'ACTIVE' | 'DEACTIVATED' | 'PENDING_INVITE' ;
 export type InvitationStatus = 'PENDING';
@@ -85,6 +86,19 @@ export class UserManagementService {
         }),
       ),
     );
+  }
+
+  /**
+   * PUT /api/backoffice/users/{userId}/herds — replaces the herds assigned to a user (HERD-4).
+   * No mock fallback: a refused assignment (herd of another farm, not a Farm Admin) must show.
+   */
+  assignHerds(userId: string, herdIds: string[]): Observable<UserSummary> {
+    return this.http.put<UserSummary>(`${this.base}/${userId}/herds`, { herdIds });
+  }
+
+  /** GET /api/herds — the farm's herds, offered for assignment. */
+  listHerds(): Observable<HerdOption[]> {
+    return this.http.get<HerdOption[]>(`${environment.apiBaseUrl}/herds`);
   }
 
   /** POST /api/backoffice/users/{userId}/deactivate — real call, mock fallback (BO-USER-3). */

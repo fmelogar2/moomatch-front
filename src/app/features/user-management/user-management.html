@@ -25,6 +25,22 @@
               <option value="FARM_ADMIN">{{ 'userManagement.roleFarmAdmin' | transloco }}</option>
             </select>
           </div>
+          @if (inviteRole === 'BREEDER_TECHNICIAN') {
+            <fieldset class="basis-full" data-testid="invite-herds">
+              <legend class="block font-label-caps text-label-caps text-on-surface-variant mb-xs">{{ 'userManagement.assignedHerds' | transloco }}</legend>
+              <div class="flex flex-wrap gap-sm">
+                @for (herd of herdChoices(inviteHerds); track herd.id) {
+                  <label class="inline-flex items-center gap-1 font-body-sm text-body-sm">
+                    <input type="checkbox" [checked]="inviteHerds.includes(herd.id)" (change)="toggleInviteHerd(herd.id)" />
+                    {{ herd.name }}
+                  </label>
+                }
+              </div>
+              @if (inviteHerds.length === 0) {
+                <p class="font-body-sm text-body-sm text-on-surface-variant mt-xs">{{ 'userManagement.noHerdsHint' | transloco }}</p>
+              }
+            </fieldset>
+          }
           <button type="button" (click)="sendInvite()" class="bg-primary text-on-primary px-md py-sm rounded font-body-sm text-body-sm font-medium hover:opacity-90">
             {{ 'userManagement.sendInvite' | transloco }}
           </button>
@@ -96,7 +112,31 @@
                     }
                   </td>
                   <td class="py-sm px-sm font-data-mono text-data-mono text-on-surface-variant">
-                    {{ user.herdAccess.length === 0 ? ('userManagement.allHerds' | transloco) : user.herdAccess.join(', ') }}
+                    @if (editingUserId() === user.id && editRole === 'BREEDER_TECHNICIAN') {
+                      <fieldset [attr.data-testid]="'edit-herds-' + user.id">
+                        <legend class="sr-only">{{ 'userManagement.assignedHerds' | transloco }}</legend>
+                        <div class="flex flex-col gap-1">
+                          @for (herd of herdChoices(editHerds); track herd.id) {
+                            <label class="inline-flex items-center gap-1 text-xs">
+                              <input type="checkbox" [checked]="editHerds.includes(herd.id)" (change)="toggleEditHerd(herd.id)" />
+                              {{ herd.name }}
+                            </label>
+                          }
+                        </div>
+                        @if (editHerds.length === 0) {
+                          <p class="text-xs mt-1">{{ 'userManagement.noHerdsHint' | transloco }}</p>
+                        }
+                        @if (herdError()) {
+                          <p class="text-xs mt-1 text-error" role="alert">{{ 'userManagement.herdSaveError' | transloco }}</p>
+                        }
+                      </fieldset>
+                    } @else {
+                      @switch (herdAccess(user).kind) {
+                        @case ('all') { {{ 'userManagement.allHerds' | transloco }} }
+                        @case ('none') { {{ 'userManagement.noHerds' | transloco }} }
+                        @default { {{ $any(herdAccess(user)).names.join(', ') }} }
+                      }
+                    }
                   </td>
                   <td class="py-sm px-sm"><app-status-pill [label]="labelKeyFor(user.status) | transloco" [tone]="toneFor(user.status)" /></td>
                   <td class="py-sm px-sm font-data-mono text-data-mono text-on-surface-variant">{{ user.lastLoginAt ? (user.lastLoginAt | date: 'MMM d, HH:mm') : '—' }}</td>

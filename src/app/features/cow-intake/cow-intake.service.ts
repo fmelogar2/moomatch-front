@@ -111,11 +111,13 @@ export class CowIntakeService {
     return of(TRAIT_DEFINITIONS);
   }
 
-  /** POST /api/cows (mock — creates CowProfile + LinearClassification[] + ProductionRecord + ReproductiveStatus + HealthRecord[]). */
-  submitIntake(payload: CowIntakePayload): Observable<{ cowId: string }> {
-    // eslint-disable-next-line no-console
-    console.info('[mock] cow intake submitted', payload);
-    return of({ cowId: `cow-${Date.now()}` });
+  /**
+   * POST /api/cows/manual — saves the cow with its classification, production, reproductive status
+   * and health events in one transaction (E-2). Answers 409 when the herd already has the identifier.
+   */
+  submitIntake(herdId: string, payload: CowIntakePayload): Observable<{ cowId: string }> {
+    const { healthEvents, ...cow } = payload;
+    return this.http.post<{ cowId: string }>(`${environment.apiBaseUrl}/cows/manual`, { herdId, cow, healthEvents });
   }
 
   /** Active herds of the user's farm (GET /api/herds). */

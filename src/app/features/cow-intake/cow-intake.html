@@ -11,11 +11,20 @@
       <button type="button" (click)="discardDraft()" class="px-md py-sm font-label-caps text-label-caps text-primary border border-outline rounded hover:bg-surface-container-low transition-colors">
         {{ 'cowIntake.discardDraft' | transloco }}
       </button>
-      <button type="button" [disabled]="saving()" (click)="saveAndAnalyze()" class="px-md py-sm font-label-caps text-label-caps bg-primary text-on-primary rounded hover:bg-primary-container transition-colors disabled:opacity-60">
-        {{ 'cowIntake.saveAndAnalyze' | transloco }}
+      <button type="button" [disabled]="saving()" (click)="save()" class="px-md py-sm font-label-caps text-label-caps bg-primary text-on-primary rounded hover:bg-primary-container transition-colors disabled:opacity-60">
+        {{ (saving() ? 'cowIntake.saving' : 'cowIntake.save') | transloco }}
       </button>
     </div>
   </header>
+
+  @if (saveError(); as errorKey) {
+    <p role="alert" class="mx-xl mt-md px-md py-sm rounded bg-error-container text-on-error-container font-body-md text-body-md">{{ errorKey | transloco }}</p>
+  }
+  @if (savedIdentifier(); as saved) {
+    <p role="status" class="mx-xl mt-md px-md py-sm rounded bg-secondary-container text-on-secondary-container font-body-md text-body-md">
+      {{ 'cowIntake.saved' | transloco: { identifier: saved } }}
+    </p>
+  }
 
   <div class="p-xl max-w-container-max mx-auto w-full grid grid-cols-12 gap-lg flex-grow">
     <!-- Left column -->
@@ -24,6 +33,19 @@
         <div class="absolute top-0 left-0 w-full h-1 bg-primary"></div>
         <h2 class="font-headline-sm text-headline-sm text-on-surface mb-md">{{ 'cowIntake.identification' | transloco }}</h2>
         <div class="flex flex-col gap-md">
+          <div>
+            <label class="block font-label-caps text-label-caps text-on-surface-variant mb-xs" for="herd">{{ 'cowIntake.herdLabel' | transloco }}</label>
+            <select id="herd" name="herd" [(ngModel)]="herdId"
+              class="w-full font-body-md text-body-md bg-surface-container-low border border-outline-variant rounded px-sm py-sm focus:border-primary focus:ring-1 focus:ring-primary outline-none text-on-surface">
+              <option value="" disabled>{{ 'cowIntake.selectHerd' | transloco }}</option>
+              @for (herd of herds(); track herd.id) {
+                <option [value]="herd.id">{{ herd.name }}</option>
+              }
+            </select>
+            @if (herdsLoadFailed()) {
+              <p class="mt-xs font-body-sm text-body-sm text-error">{{ 'cowIntake.errors.herdsLoad' | transloco }}</p>
+            }
+          </div>
           <div>
             <label class="block font-label-caps text-label-caps text-on-surface-variant mb-xs" for="cow-id">{{ 'cowIntake.cowIdLabel' | transloco }}</label>
             <input id="cow-id" name="cow-id" type="text" [(ngModel)]="identifier" placeholder="US 123456789"
@@ -98,6 +120,7 @@
                       [highLabel]="trait.highLabel"
                       [sweetSpot]="sweetSpotFor(trait.traitCode)"
                       [(ngModel)]="traitValues[trait.traitCode]"
+                      (ngModelChange)="markTraitTouched(trait.traitCode)"
                       [ngModelOptions]="{ standalone: true }"
                     />
                   }

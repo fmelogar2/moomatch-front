@@ -6,9 +6,8 @@ test.describe('Manual cow intake', () => {
     await expect(page.getByRole('heading', { name: 'Manual Cow Intake' })).toBeVisible();
   });
 
-  test('walks every tab and saves, landing on the recommendation for the new cow', async ({
-    adminPage: page,
-  }) => {
+  test('walks every tab and saves the cow to the selected herd', async ({ adminPage: page }) => {
+    await expect(page.locator('#herd')).toHaveValue('herd-1');
     await page.locator('#cow-id').fill('CO 777');
     await page.locator('#registration-name').fill('Luna');
     await page.locator('#dob').fill('2021-03-15');
@@ -28,10 +27,29 @@ test.describe('Manual cow intake', () => {
     await page.getByRole('button', { name: 'Add Event' }).click();
     await expect(page.getByText('No health events recorded yet.')).toHaveCount(0);
 
-    await page.getByRole('button', { name: 'Save & Analyze' }).click();
+    await page.getByRole('button', { name: 'Save Cow' }).click();
+    await expect(page.getByRole('alert')).toHaveText('Each health event needs a date.');
 
-    await expect(page).toHaveURL(/\/recommendations\/cow-\d+$/);
-    await expect(page.getByRole('heading', { name: /Mating Recommendation/ })).toBeVisible();
+    await page.locator('input[type="date"]').last().fill('2026-11-02');
+    await page.getByRole('button', { name: 'Save Cow' }).click();
+
+    await expect(page.getByRole('status')).toContainText('Cow CO 777 saved');
+    await expect(page.locator('#cow-id')).toHaveValue('');
+    const sent = (await page.evaluate(() =>
+      (window as unknown as { __manualIntakes: () => Promise<unknown[]> }).__manualIntakes(),
+    )) as { herdId: string; cow: Record<string, unknown>; healthEvents: unknown[] }[];
+    expect(sent).toHaveLength(1);
+    expect(sent[0].herdId).toBe('herd-1');
+    expect(sent[0].cow).toMatchObject({ identifier: 'CO 777', objective: 'FERTILITY', linearClassifications: {} });
+    expect(sent[0].healthEvents).toEqual([{ eventType: 'MASTITIS', severity: 'MILD', occurredAt: '2026-11-02' }]);
+  });
+
+  test('shows the conflict when the herd already has the cow ID', async ({ adminPage: page }) => {
+    await page.locator('#cow-id').fill('DUPLICADA');
+    await page.getByRole('button', { name: 'Save Cow' }).click();
+
+    await expect(page.getByRole('alert')).toHaveText('That herd already has a cow with that ID.');
+    await expect(page.locator('#cow-id')).toHaveValue('DUPLICADA');
   });
 
   test('discarding the draft goes back to herd management', async ({ adminPage: page }) => {

@@ -149,6 +149,10 @@ export async function mockBackend(page: Page, options: MockBackendOptions = {}):
     }),
   );
 
+  // Bodies of POST /api/cows/manual, exposed to tests through window.__manualIntakes.
+  const manualIntakes: unknown[] = [];
+  await page.exposeFunction('__manualIntakes', () => manualIntakes);
+
   // Mutable per test, so a herd created through POST /api/herds shows up in the next GET.
   const herds: Record<string, unknown>[] = [
     { id: 'herd-1', farmId: 'farm-1', name: 'Main Herd', managementSystem: 'CONFINEMENT', region: 'Antioquia', status: 'ACTIVE', createdAt: '2026-01-01T00:00:00Z' },
@@ -238,6 +242,16 @@ export async function mockBackend(page: Page, options: MockBackendOptions = {}):
     if (path.endsWith('/api/cows') && request.method() === 'GET') {
       const herdId = new URL(request.url()).searchParams.get('herdId');
       await fulfillJson(route, herdId === 'herd-1' ? [{ id: 'cow-1' }, { id: 'cow-2' }] : []);
+      return;
+    }
+    if (path.endsWith('/api/cows/manual') && request.method() === 'POST') {
+      const body = request.postDataJSON() as { cow: { identifier: string } };
+      if (body.cow.identifier === 'DUPLICADA') {
+        await fulfillJson(route, { message: 'This herd already has a cow with identifier DUPLICADA.' }, 409);
+        return;
+      }
+      manualIntakes.push(body);
+      await fulfillJson(route, { cowId: `cow-manual-${manualIntakes.length}` });
       return;
     }
     if (path.endsWith('/api/cows/bulk')) {

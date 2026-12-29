@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -9,6 +10,7 @@ import {
   HealthEventInput,
   HealthEventType,
   HealthSeverity,
+  HerdOption,
   MeasurementBasis,
   ReproductiveStatusCode,
   TraitCategory,
@@ -60,6 +62,16 @@ export class CowIntakeComponent implements OnInit {
   readonly traitDefinitions = signal<TraitDefinition[]>([]);
   readonly activeTab = signal<IntakeTab>('linear');
   readonly saving = signal(false);
+  readonly herds = signal<HerdOption[]>([]);
+  readonly herdsLoadFailed = signal(false);
+  /** Transloco key of the save error, or null. */
+  readonly saveError = signal<string | null>(null);
+  /** Identifier of the cow just saved, for the confirmation banner. */
+  readonly savedIdentifier = signal<string | null>(null);
+
+  herdId = '';
+  /** Traits the user actually moved; untouched sliders are not saved as a classification. */
+  private readonly touchedTraits = new Set<string>();
 
   identifier = '';
   registrationName = '';
@@ -104,10 +116,28 @@ export class CowIntakeComponent implements OnInit {
   ngOnInit(): void {
     this.cowIntakeService.getTraitDefinitions().subscribe((defs) => {
       this.traitDefinitions.set(defs);
-      for (const def of defs) {
-        this.traitValues[def.traitCode] = 5;
-      }
+      this.resetTraits();
     });
+    this.cowIntakeService.listActiveHerds().subscribe({
+      next: (herds) => {
+        this.herds.set(herds);
+        if (herds.length === 1) {
+          this.herdId = herds[0].id;
+        }
+      },
+      error: () => this.herdsLoadFailed.set(true),
+    });
+  }
+
+  private resetTraits(): void {
+    this.touchedTraits.clear();
+    for (const def of this.traitDefinitions()) {
+      this.traitValues[def.traitCode] = 5;
+    }
+  }
+
+  markTraitTouched(traitCode: string): void {
+    this.touchedTraits.add(traitCode);
   }
 
   get categories(): TraitCategory[] {
@@ -131,7 +161,7 @@ export class CowIntakeComponent implements OnInit {
   }
 
   get classifiedCount(): number {
-    return Object.keys(this.traitValues).filter((code) => this.traitValues[code] !== 5).length;
+    return this.touchedTraits.size;
   }
 
   addHealthEvent(): void {
@@ -146,23 +176,79 @@ export class CowIntakeComponent implements OnInit {
     this.activeTab.set(tab);
   }
 
-  saveAndAnalyze(): void {
+  save(): void {
+    this.savedIdentifier.set(null);
+    const identifier = this.identifier.trim();
+    if (!this.herdId) {
+      this.saveError.set('cowIntake.errors.herdRequired');
+      return;
+    }
+    if (!identifier) {
+      this.saveError.set('cowIntake.errors.identifierRequired');
+      return;
+    }
+    if (this.healthEvents.some((event) => !event.occurredAt)) {
+      this.saveError.set('cowIntake.errors.healthDateRequired');
+      this.activeTab.set('health');
+      return;
+    }
+    this.saveError.set(null);
     this.saving.set(true);
+    const linearClassifications: Record<string, number> = {};
+    for (const code of this.touchedTraits) {
+      linearClassifications[code] = this.traitValues[code];
+    }
     this.cowIntakeService
-      .submitIntake({
-        identifier: this.identifier,
-        registrationName: this.registrationName || null,
+      .submitIntake(this.herdId, {
+        identifier,
+        registrationName: this.registrationName.trim() || null,
         dateOfBirth: this.dateOfBirth || null,
         objective: this.objective,
-        linearClassifications: { ...this.traitValues },
+        linearClassifications,
         production: { ...this.production },
         reproductiveStatus: { ...this.reproductiveStatus },
-        healthEvents: [...this.healthEvents],
+        healthEvents: this.healthEvents.map((event) => ({ ...event })),
       })
-      .subscribe(({ cowId }) => {
-        this.saving.set(false);
-        this.router.navigate(['/recommendations', cowId]);
+      .subscribe({
+        next: () => {
+          this.saving.set(false);
+          this.savedIdentifier.set(identifier);
+          this.resetForm();
+        },
+        error: (err: HttpErrorResponse) => {
+          this.saving.set(false);
+          this.saveError.set(
+            err.status === 409
+              ? 'cowIntake.errors.conflict'
+              : err.status === 400
+                ? 'cowIntake.errors.invalid'
+                : err.status === 0
+                  ? 'cowIntake.errors.network'
+                  : 'cowIntake.errors.server',
+          );
+        },
       });
+  }
+
+  /** Clears the cow's own data and keeps the herd and objective, so the next cow is quick to enter. */
+  private resetForm(): void {
+    this.identifier = '';
+    this.registrationName = '';
+    this.dateOfBirth = '';
+    this.resetTraits();
+    this.production = {
+      lactationNumber: null,
+      daysInMilk: null,
+      milkYieldKg: null,
+      fatPercent: null,
+      proteinPercent: null,
+      solidsPercent: null,
+      somaticCellScore: null,
+      measurementBasis: 'CURRENT_TEST_DAY',
+    };
+    this.reproductiveStatus = { status: 'OPEN', lastCalvingDate: null, daysOpen: null };
+    this.healthEvents = [];
+    this.activeTab.set('linear');
   }
 
   discardDraft(): void {

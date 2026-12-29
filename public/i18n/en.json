@@ -130,7 +130,6 @@
     "title": "Manual Cow Intake",
     "subtitle": "Enter phenotypic data and linear classifications for genetic evaluation.",
     "discardDraft": "Discard Draft",
-    "saveAndAnalyze": "Save & Analyze",
     "identification": "Identification",
     "cowIdLabel": "Cow ID / Ear Tag",
     "registrationNameLabel": "Registration Name (Optional)",
@@ -205,7 +204,22 @@
       "SEVERE": "Severe"
     },
     "ofTraitsClassified": "of {{total}} traits classified",
-    "importFromFile": "Import from File"
+    "importFromFile": "Import from File",
+    "save": "Save Cow",
+    "saving": "Saving…",
+    "saved": "Cow {{identifier}} saved. You can enter the next one.",
+    "herdLabel": "Herd",
+    "selectHerd": "Select a herd…",
+    "errors": {
+      "herdRequired": "Select the cow's herd.",
+      "identifierRequired": "The cow ID is required.",
+      "healthDateRequired": "Each health event needs a date.",
+      "conflict": "That herd already has a cow with that ID.",
+      "invalid": "The server rejected the cow data. Check the values.",
+      "network": "Could not reach the server.",
+      "server": "Could not save the cow. Please try again.",
+      "herdsLoad": "Could not load herds."
+    }
   },
   "cowImport": {
     "title": "Bulk Cow Import",

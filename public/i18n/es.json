@@ -130,7 +130,6 @@
     "title": "Ingesta Manual de Vaca",
     "subtitle": "Ingresa datos fenotípicos y clasificaciones lineales para la evaluación genética.",
     "discardDraft": "Descartar Borrador",
-    "saveAndAnalyze": "Guardar y Analizar",
     "identification": "Identificación",
     "cowIdLabel": "ID de Vaca / Arete",
     "registrationNameLabel": "Nombre de Registro (Opcional)",
@@ -205,7 +204,22 @@
       "SEVERE": "Severa"
     },
     "ofTraitsClassified": "de {{total}} rasgos clasificados",
-    "importFromFile": "Importar archivo"
+    "importFromFile": "Importar archivo",
+    "save": "Guardar Vaca",
+    "saving": "Guardando…",
+    "saved": "Vaca {{identifier}} guardada. Puedes ingresar la siguiente.",
+    "herdLabel": "Rebaño",
+    "selectHerd": "Selecciona un rebaño…",
+    "errors": {
+      "herdRequired": "Selecciona el rebaño de la vaca.",
+      "identifierRequired": "El ID de la vaca es obligatorio.",
+      "healthDateRequired": "Cada evento de salud necesita una fecha.",
+      "conflict": "Ese rebaño ya tiene una vaca con ese ID.",
+      "invalid": "El servidor rechazó los datos de la vaca. Revisa los valores.",
+      "network": "No se pudo contactar al servidor.",
+      "server": "No se pudo guardar la vaca. Intenta de nuevo.",
+      "herdsLoad": "No se pudieron cargar los rebaños."
+    }
   },
   "cowImport": {
     "title": "Carga masiva de vacas",

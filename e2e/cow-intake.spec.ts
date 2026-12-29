@@ -46,4 +46,16 @@ test.describe('Manual cow intake', () => {
     await expect(page).toHaveURL(/\/cows\/import$/);
     await expect(page.getByRole('heading', { name: 'Bulk Cow Import', level: 1 })).toBeVisible();
   });
+
+  test('shows trait names and scale labels in the active language', async ({ adminPage: page }) => {
+    const stature = page.locator('[data-trait="STATURE"]');
+    await expect(stature).toHaveText('Stature');
+    await expect(page.getByText('Fore Udder Attachment')).toBeVisible();
+
+    await page.getByRole('button', { name: /^ES$/ }).click();
+
+    await expect(stature).toHaveText('Estatura');
+    await expect(page.getByText('Inserción de ubre anterior')).toBeVisible();
+    await expect(page.getByText('Bajo el corvejón')).toBeVisible();
+  });
 });

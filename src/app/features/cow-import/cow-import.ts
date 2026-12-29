@@ -1,12 +1,17 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { TranslocoModule } from '@jsverse/transloco';
+import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
 import { BulkIntakeResult, CowIntakeService, HerdOption } from '../cow-intake/cow-intake.service';
 import {
   IMPORT_COLUMNS,
   ImportColumn,
+  TemplateLang,
   buildCsvTemplate,
+  columnByKey,
+  columnHeader,
+  optionLabel,
   templateExampleRow,
   templateHeader,
 } from './cow-import.format';
@@ -30,6 +35,13 @@ type ImportStage = 'select' | 'preview' | 'done';
 })
 export class CowImportComponent {
   private readonly cowIntakeService = inject(CowIntakeService);
+  private readonly transloco = inject(TranslocoService);
+
+  /** Active UI language; drives the template language and how column names are shown. */
+  private readonly activeLang = toSignal(this.transloco.langChanges$, {
+    initialValue: this.transloco.getActiveLang(),
+  });
+  readonly lang = computed<TemplateLang>(() => (this.activeLang() === 'es' ? 'es' : 'en'));
 
   readonly columns: ImportColumn[] = IMPORT_COLUMNS;
   readonly stage = signal<ImportStage>('select');
@@ -116,8 +128,31 @@ export class CowImportComponent {
     throw new Error('unsupported file type');
   }
 
+  /** Column name in the active language, as written in that language's template. */
+  header(column: ImportColumn): string {
+    return columnHeader(column, this.lang());
+  }
+
+  /** The same column's name in the other language (also accepted on import). */
+  otherHeader(column: ImportColumn): string {
+    const other = columnHeader(column, this.lang() === 'es' ? 'en' : 'es');
+    return other === this.header(column) ? '' : other;
+  }
+
+  allowedValues(column: ImportColumn): string {
+    return (column.allowed ?? []).map((code) => optionLabel(code, this.lang())).join(' | ');
+  }
+
   issueParams(issue: ImportIssue): Record<string, string | number> {
-    return { column: issue.column ?? '', ...(issue.params ?? {}) };
+    const column = issue.column ? columnByKey(issue.column) : undefined;
+    const params: Record<string, string | number> = {
+      ...(issue.params ?? {}),
+      column: column ? this.header(column) : (issue.column ?? ''),
+    };
+    if (issue.code === 'invalidOption' && column) {
+      params['allowed'] = (column.allowed ?? []).map((c) => optionLabel(c, this.lang())).join(', ');
+    }
+    return params;
   }
 
   importValid(): void {
@@ -147,20 +182,41 @@ export class CowImportComponent {
     this.readError.set(false);
   }
 
+  private templateFileName(ext: 'csv' | 'xlsx'): string {
+    return this.lang() === 'es'
+      ? `plantilla-vacas-moomatch.${ext}`
+      : `moomatch-cows-template.${ext}`;
+  }
+
   downloadCsvTemplate(): void {
-    // BOM so Excel opens accented example values as UTF-8.
+    // BOM so Excel opens accented headers/values as UTF-8.
     this.saveBlob(
-      new Blob(['\uFEFF' + buildCsvTemplate()], { type: 'text/csv;charset=utf-8' }),
-      'moomatch-cows-template.csv',
+      new Blob(['\uFEFF' + buildCsvTemplate(this.lang())], { type: 'text/csv;charset=utf-8' }),
+      this.templateFileName('csv'),
     );
   }
 
   async downloadXlsxTemplate(): Promise<void> {
+    const lang = this.lang();
     const { default: writeXlsxFile } = await import('write-excel-file/browser');
-    const header = templateHeader().map((value) => ({ value, fontWeight: 'bold' as const }));
-    const example = templateExampleRow().map((value) => ({ value }));
-    const blob = await writeXlsxFile([header, example], { sheet: 'cows' }).toBlob();
-    this.saveBlob(blob, 'moomatch-cows-template.xlsx');
+    const header = templateHeader(lang).map((value) => ({ value, fontWeight: 'bold' as const }));
+    // Dates as real date cells so Excel shows them in the user's own date format.
+    const example = templateExampleRow('en').map((value, i) =>
+      IMPORT_COLUMNS[i].type === 'date'
+        ? {
+            value: new Date(`${value}T00:00:00Z`),
+            type: Date,
+            format: lang === 'es' ? 'dd/mm/yyyy' : 'yyyy-mm-dd',
+          }
+        : { value: IMPORT_COLUMNS[i].type === 'enum' ? optionLabel(String(value), lang) : value },
+    );
+    const blob = await writeXlsxFile([header, example], {
+      sheet: lang === 'es' ? 'vacas' : 'cows',
+      columns: IMPORT_COLUMNS.map((c) => ({
+        width: Math.max(12, columnHeader(c, lang).length + 2),
+      })),
+    }).toBlob();
+    this.saveBlob(blob, this.templateFileName('xlsx'));
   }
 
   private saveBlob(blob: Blob, fileName: string): void {

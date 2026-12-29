@@ -40,12 +40,18 @@
             <tbody>
               @for (c of columns; track c.key) {
                 <tr class="border-b border-outline-variant/50">
-                  <td class="py-xs pr-md font-data-mono">{{ c.key }}@if (c.required) {<span class="text-error"> *</span>}</td>
-                  <td class="py-xs pr-md font-data-mono text-on-surface-variant">{{ c.aliases.join(', ') }}</td>
-                  <td class="py-xs pr-md">{{ 'cowImport.type.' + c.type | transloco }}</td>
+                  <td class="py-xs pr-md font-data-mono">{{ header(c) }}@if (c.required) {<span class="text-error"> *</span>}</td>
+                  <td class="py-xs pr-md font-data-mono text-on-surface-variant">{{ otherHeader(c) }}</td>
+                  <td class="py-xs pr-md">
+                    @if (c.type === 'trait') {
+                      {{ 'trait.' + c.key + '.name' | transloco }}
+                    } @else {
+                      {{ 'cowImport.type.' + c.type | transloco }}
+                    }
+                  </td>
                   <td class="py-xs text-on-surface-variant">
                     @if (c.allowed) {
-                      {{ c.allowed.join(' | ') }}
+                      {{ allowedValues(c) }}
                     } @else if (c.min !== undefined) {
                       {{ c.min }} – {{ c.max }}
                     }

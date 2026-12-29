@@ -1,5 +1,11 @@
 import { CowIntakePayload, TRAIT_CODES } from '../cow-intake/cow-intake.service';
-import { HEADER_LOOKUP, IMPORT_COLUMNS, ImportColumn, normalizeHeader } from './cow-import.format';
+import {
+  HEADER_LOOKUP,
+  IMPORT_COLUMNS,
+  ImportColumn,
+  normalizeHeader,
+  resolveOption,
+} from './cow-import.format';
 
 export type CellValue = string | number | boolean | Date | null | undefined;
 
@@ -267,11 +273,8 @@ function parseCell(column: ImportColumn, raw: string | number | boolean | Date):
     case 'text':
       return { value: String(raw).trim() };
     case 'enum': {
-      const code = String(raw)
-        .trim()
-        .toUpperCase()
-        .replace(/[\s-]+/g, '_');
-      return column.allowed?.includes(code)
+      const code = resolveOption(column, String(raw));
+      return code
         ? { value: code }
         : { error: 'invalidOption', params: { allowed: (column.allowed ?? []).join(', ') } };
     }

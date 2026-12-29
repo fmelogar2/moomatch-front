@@ -114,4 +114,49 @@ describe('parseImportRows', () => {
     );
     expect(parseImportRows([[], ['', '']]).fileIssues[0].code).toBe('emptyFile');
   });
+
+  it('accepts Spanish option values (with or without accents) and maps them to codes', () => {
+    const result = parseImportRows([
+      ['identificacion', 'estado_reproductivo', 'objetivo', 'base_medicion'],
+      ['CO 1', 'Preñada', 'fertilidad', 'promedio lactancia'],
+      ['CO 2', 'PRENADA', 'EXPOSICION', 'CURRENT_TEST_DAY'],
+    ]);
+
+    expect(result.rows.map((r) => r.issues)).toEqual([[], []]);
+    expect(result.rows[0].payload).toMatchObject({
+      objective: 'FERTILITY',
+      reproductiveStatus: { status: 'PREGNANT' },
+      production: { measurementBasis: 'LACTATION_AVERAGE' },
+    });
+    expect(result.rows[1].payload?.objective).toBe('SHOW');
+  });
+});
+
+describe('localized templates', () => {
+  it('writes the Spanish template with Spanish headers, options, dates and decimal comma', () => {
+    const csv = buildCsvTemplate('es');
+    const [header, example] = parseCsv(csv);
+
+    expect(header.slice(0, 5)).toEqual([
+      'identificacion',
+      'nombre_registro',
+      'fecha_nacimiento',
+      'objetivo',
+      'estatura',
+    ]);
+    expect(example).toContain('15/03/2021');
+    expect(example).toContain('PREÑADA');
+    expect(example).toContain('3,8');
+  });
+
+  it.each(['en', 'es'] as const)('round-trips the %s template into the same payload', (lang) => {
+    const result = parseImportRows(parseCsv(buildCsvTemplate(lang)));
+
+    expect(result.fileIssues).toEqual([]);
+    expect(result.ignoredColumns).toEqual([]);
+    expect(result.rows[0].issues).toEqual([]);
+    expect(result.rows[0].payload).toEqual(
+      parseImportRows(parseCsv(buildCsvTemplate('en'))).rows[0].payload,
+    );
+  });
 });

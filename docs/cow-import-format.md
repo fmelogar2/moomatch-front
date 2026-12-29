@@ -14,7 +14,12 @@ Pantalla: **Cow Intake → Importar archivo** (`/cows/import`). La definición e
 - CSV: separador `,` o `;` (se detecta solo, así funciona el CSV de Excel en español), UTF-8 (con o sin BOM) o Windows-1252, que es como Excel guarda el CSV por defecto.
 - Decimales con punto o coma (`3.8` o `3,8`). No uses separador de miles.
 - Fechas: `AAAA-MM-DD` o `DD/MM/AAAA` (también `DD-MM-AAAA`). En Excel también sirven las celdas con formato fecha.
-- Opciones (objetivo, estado, etc.): el código en inglés, sin importar mayúsculas (`pregnant` = `PREGNANT`).
+- Opciones (objetivo, estado, etc.): el código en inglés o el valor en español, sin importar
+  mayúsculas ni tildes (`PREGNANT`, `pregnant`, `Preñada` y `PRENADA` son lo mismo). A la API siempre
+  se envía el código en inglés.
+- **La plantilla sale en el idioma activo de la aplicación.** En español usa los encabezados en español,
+  valores de opciones en español, fechas `DD/MM/AAAA`, coma decimal y `;` como separador del CSV. En
+  inglés usa los nombres canónicos. Cualquier archivo, en cualquiera de los dos idiomas, se importa igual.
 - Solo `identifier` es obligatoria. Lo que quede en blanco toma el valor por defecto.
 - La identificación no se puede repetir dentro del archivo (sin distinguir mayúsculas).
 - Las filas con errores se muestran con su número de fila y **se omiten**. Las válidas se importan.
@@ -55,6 +60,17 @@ Pantalla: **Cow Intake → Importar archivo** (`/cows/import`). La definición e
 
 Un rasgo lineal en blanco queda en 5 (sin clasificar), igual que en el ingreso manual.
 
+## Valores de las opciones
+
+| Columna | Código (inglés) → valor en español |
+| --- | --- |
+| `objective` / `objetivo` | `TPI` → `TPI`, `FERTILITY` → `FERTILIDAD`, `HEALTH` → `SALUD`, `MILK` → `LECHE`, `SHOW` → `EXPOSICION` |
+| `measurement_basis` / `base_medicion` | `CURRENT_TEST_DAY` → `CONTROL_ACTUAL`, `LACTATION_AVERAGE` → `PROMEDIO_LACTANCIA`, `MATURE_EQUIVALENT_305D` → `EQUIVALENTE_ADULTO_305D` |
+| `reproductive_status` / `estado_reproductivo` | `OPEN` → `VACIA`, `BRED` → `SERVIDA`, `PREGNANT` → `PREÑADA`, `DRY` → `SECA`, `FRESH` → `FRESCA` |
+
+Los nombres completos de los rasgos (p. ej. `insercion_ubre_anterior` = "Inserción de ubre anterior")
+son los mismos que muestra la aplicación; están en `public/i18n/*.json` bajo `trait`.
+
 ## Ejemplo (CSV)
 
 ```csv
@@ -67,7 +83,7 @@ El mismo archivo exportado desde Excel en español:
 
 ```csv
 Identificación;Fecha Nacimiento;Grasa;Estado Reproductivo
-CO 000123;15/03/2021;3,8;PREGNANT
+CO 000123;15/03/2021;3,8;PREÑADA
 ```
 
 ## Backend

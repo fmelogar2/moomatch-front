@@ -35,6 +35,57 @@ export const MEASUREMENT_BASIS_CODES = [
 ] as const;
 export const REPRODUCTIVE_STATUS_CODES = ['OPEN', 'BRED', 'PREGNANT', 'DRY', 'FRESH'] as const;
 
+export type TemplateLang = 'en' | 'es';
+
+/**
+ * Spanish value for each option code. The Spanish template writes these, and the parser accepts
+ * either the code or its Spanish value (case/accent-insensitive), so a file in either language
+ * imports. What is sent to the API is always the canonical code.
+ */
+export const OPTION_LABELS_ES: Record<string, string> = {
+  TPI: 'TPI',
+  FERTILITY: 'FERTILIDAD',
+  HEALTH: 'SALUD',
+  MILK: 'LECHE',
+  SHOW: 'EXPOSICION',
+  CURRENT_TEST_DAY: 'CONTROL_ACTUAL',
+  LACTATION_AVERAGE: 'PROMEDIO_LACTANCIA',
+  MATURE_EQUIVALENT_305D: 'EQUIVALENTE_ADULTO_305D',
+  OPEN: 'VACIA',
+  BRED: 'SERVIDA',
+  PREGNANT: 'PREÑADA',
+  DRY: 'SECA',
+  FRESH: 'FRESCA',
+};
+
+/** Normalizes an option value for matching: upper case, no accents, spaces/dashes → "_". */
+export function normalizeOption(raw: string): string {
+  return raw
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .toUpperCase()
+    .replace(/[\s-]+/g, '_');
+}
+
+/** Canonical code for a value written as the code or as its Spanish label; null if neither. */
+export function resolveOption(column: ImportColumn, raw: string): string | null {
+  const value = normalizeOption(raw);
+  for (const code of column.allowed ?? []) {
+    if (value === code || value === normalizeOption(OPTION_LABELS_ES[code] ?? code)) return code;
+  }
+  return null;
+}
+
+export function optionLabel(code: string, lang: TemplateLang): string {
+  return lang === 'es' ? (OPTION_LABELS_ES[code] ?? code) : code;
+}
+
+/** Header written in the template / shown in the UI for a language (Spanish = first alias). */
+export function columnHeader(column: ImportColumn, lang: TemplateLang): string {
+  return lang === 'es' ? (column.aliases[0] ?? column.key) : column.key;
+}
+
 const TRAIT_ALIASES: Record<string, string[]> = {
   STATURE: ['estatura'],
   CHEST_WIDTH: ['ancho_pecho', 'ancho_de_pecho'],
@@ -199,22 +250,44 @@ export const HEADER_LOOKUP: ReadonlyMap<string, ImportColumn> = (() => {
   return map;
 })();
 
-export function templateHeader(): string[] {
-  return IMPORT_COLUMNS.map((c) => c.key);
+const COLUMN_BY_KEY = new Map(IMPORT_COLUMNS.map((c) => [c.key, c]));
+
+export function columnByKey(key: string): ImportColumn | undefined {
+  return COLUMN_BY_KEY.get(key);
 }
 
-export function templateExampleRow(): (string | number)[] {
-  return IMPORT_COLUMNS.map((c) => c.example);
+export function templateHeader(lang: TemplateLang = 'en'): string[] {
+  return IMPORT_COLUMNS.map((c) => columnHeader(c, lang));
 }
 
-/** RFC 4180 CSV with a comma delimiter (the parser also accepts ";" for Spanish-locale Excel). */
-export function buildCsvTemplate(): string {
-  const escape = (v: string | number) => {
-    const s = String(v);
+/**
+ * Example row. Dates stay as ISO strings here; the XLSX writer turns them into real date cells.
+ * Spanish uses DD/MM/AAAA dates, decimal comma and Spanish option values, as Excel in Spanish would.
+ */
+export function templateExampleRow(lang: TemplateLang = 'en'): (string | number)[] {
+  return IMPORT_COLUMNS.map((c) => {
+    if (c.type === 'enum') return optionLabel(String(c.example), lang);
+    if (lang === 'es' && c.type === 'date') {
+      const [y, m, d] = String(c.example).split('-');
+      return `${d}/${m}/${y}`;
+    }
+    return c.example;
+  });
+}
+
+/**
+ * RFC 4180 CSV. English uses "," and decimal point; Spanish uses ";" and decimal comma, which is
+ * what Excel in a Spanish locale opens directly into columns. The parser reads both.
+ */
+export function buildCsvTemplate(lang: TemplateLang = 'en'): string {
+  const delimiter = lang === 'es' ? ';' : ',';
+  const format = (v: string | number) => {
+    const s = typeof v === 'number' && lang === 'es' ? String(v).replace('.', ',') : String(v);
     return /[",;\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   return (
-    [templateHeader(), templateExampleRow()].map((row) => row.map(escape).join(',')).join('\r\n') +
-    '\r\n'
+    [templateHeader(lang), templateExampleRow(lang)]
+      .map((row) => row.map(format).join(delimiter))
+      .join('\r\n') + '\r\n'
   );
 }

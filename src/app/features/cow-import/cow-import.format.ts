@@ -225,7 +225,34 @@ export const IMPORT_COLUMNS: ImportColumn[] = [
     example: '2024-08-10',
   },
   { key: 'days_open', aliases: ['dias_abiertos'], type: 'integer', min: 0, max: 1000, example: 85 },
+  {
+    key: 'sire_registry_id',
+    aliases: ['registro_padre', 'padre'],
+    type: 'text',
+    example: 'HO840003283437601',
+  },
+  { key: 'dam_registry_id', aliases: ['registro_madre', 'madre'], type: 'text', example: '' },
+  {
+    key: 'paternal_grandsire_registry_id',
+    aliases: ['registro_abuelo_paterno', 'abuelo_paterno'],
+    type: 'text',
+    example: 'HO840003213129494',
+  },
+  {
+    key: 'maternal_grandsire_registry_id',
+    aliases: ['registro_abuelo_materno', 'abuelo_materno'],
+    type: 'text',
+    example: 'HO840003236792832',
+  },
 ];
+
+/** Pedigree columns, in the order of PedigreeInput. */
+export const PEDIGREE_COLUMNS = [
+  'sire_registry_id',
+  'dam_registry_id',
+  'paternal_grandsire_registry_id',
+  'maternal_grandsire_registry_id',
+] as const;
 
 /** Lower-case, strip accents, collapse spaces/dashes/dots to "_" so "Fecha de Nacimiento" ≈ "fecha_de_nacimiento". */
 export function normalizeHeader(raw: string): string {

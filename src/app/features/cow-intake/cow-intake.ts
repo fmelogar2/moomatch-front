@@ -6,6 +6,7 @@ import { TranslocoModule } from '@jsverse/transloco';
 import { TraitSliderComponent } from '../../shared/ui/trait-slider/trait-slider';
 import {
   BreedingObjectiveCode,
+  CowIntakePayload,
   CowIntakeService,
   HealthEventInput,
   HealthEventType,
@@ -98,6 +99,13 @@ export class CowIntakeComponent implements OnInit {
   };
 
   healthEvents: HealthEventInput[] = [];
+
+  pedigree = {
+    sireRegistryId: '',
+    damRegistryId: '',
+    paternalGrandsireRegistryId: '',
+    maternalGrandsireRegistryId: '',
+  };
 
   readonly measurementBasisOptions: MeasurementBasis[] = ['CURRENT_TEST_DAY', 'LACTATION_AVERAGE', 'MATURE_EQUIVALENT_305D'];
   readonly reproductiveStatusOptions: ReproductiveStatusCode[] = ['OPEN', 'BRED', 'PREGNANT', 'DRY', 'FRESH'];
@@ -208,6 +216,7 @@ export class CowIntakeComponent implements OnInit {
         production: { ...this.production },
         reproductiveStatus: { ...this.reproductiveStatus },
         healthEvents: this.healthEvents.map((event) => ({ ...event })),
+        pedigree: this.pedigreeInput(),
       })
       .subscribe({
         next: () => {
@@ -230,6 +239,18 @@ export class CowIntakeComponent implements OnInit {
       });
   }
 
+  /** Blank IDs are unknown ancestors; no ancestor at all is sent as null. */
+  private pedigreeInput(): CowIntakePayload['pedigree'] {
+    const clean = (v: string) => v.trim().toUpperCase() || null;
+    const pedigree = {
+      sireRegistryId: clean(this.pedigree.sireRegistryId),
+      damRegistryId: clean(this.pedigree.damRegistryId),
+      paternalGrandsireRegistryId: clean(this.pedigree.paternalGrandsireRegistryId),
+      maternalGrandsireRegistryId: clean(this.pedigree.maternalGrandsireRegistryId),
+    };
+    return Object.values(pedigree).some((v) => v !== null) ? pedigree : null;
+  }
+
   /** Clears the cow's own data and keeps the herd and objective, so the next cow is quick to enter. */
   private resetForm(): void {
     this.identifier = '';
@@ -248,6 +269,7 @@ export class CowIntakeComponent implements OnInit {
     };
     this.reproductiveStatus = { status: 'OPEN', lastCalvingDate: null, daysOpen: null };
     this.healthEvents = [];
+    this.pedigree = { sireRegistryId: '', damRegistryId: '', paternalGrandsireRegistryId: '', maternalGrandsireRegistryId: '' };
     this.activeTab.set('linear');
   }
 

@@ -65,6 +65,33 @@
       </section>
 
       <section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-md shadow-sm">
+        <h2 class="font-headline-sm text-headline-sm text-on-surface mb-sm">{{ 'cowIntake.pedigree.title' | transloco }}</h2>
+        <p class="font-body-sm text-body-sm text-on-surface-variant mb-md">{{ 'cowIntake.pedigree.hint' | transloco }}</p>
+        <div class="flex flex-col gap-md">
+          <div>
+            <label class="block font-label-caps text-label-caps text-on-surface-variant mb-xs" for="sire">{{ 'cowIntake.pedigree.sireRegistryId' | transloco }}</label>
+            <input id="sire" name="sire" type="text" maxlength="128" [(ngModel)]="pedigree.sireRegistryId" placeholder="HO840003283437601"
+              class="w-full font-data-mono text-data-mono bg-surface-container-low border border-outline-variant rounded px-sm py-sm focus:border-primary focus:ring-1 focus:ring-primary outline-none" />
+          </div>
+          <div>
+            <label class="block font-label-caps text-label-caps text-on-surface-variant mb-xs" for="dam">{{ 'cowIntake.pedigree.damRegistryId' | transloco }}</label>
+            <input id="dam" name="dam" type="text" maxlength="128" [(ngModel)]="pedigree.damRegistryId" placeholder="HO840003283437601"
+              class="w-full font-data-mono text-data-mono bg-surface-container-low border border-outline-variant rounded px-sm py-sm focus:border-primary focus:ring-1 focus:ring-primary outline-none" />
+          </div>
+          <div>
+            <label class="block font-label-caps text-label-caps text-on-surface-variant mb-xs" for="paternal-grandsire">{{ 'cowIntake.pedigree.paternalGrandsireRegistryId' | transloco }}</label>
+            <input id="paternal-grandsire" name="paternal-grandsire" type="text" maxlength="128" [(ngModel)]="pedigree.paternalGrandsireRegistryId" placeholder="HO840003283437601"
+              class="w-full font-data-mono text-data-mono bg-surface-container-low border border-outline-variant rounded px-sm py-sm focus:border-primary focus:ring-1 focus:ring-primary outline-none" />
+          </div>
+          <div>
+            <label class="block font-label-caps text-label-caps text-on-surface-variant mb-xs" for="maternal-grandsire">{{ 'cowIntake.pedigree.maternalGrandsireRegistryId' | transloco }}</label>
+            <input id="maternal-grandsire" name="maternal-grandsire" type="text" maxlength="128" [(ngModel)]="pedigree.maternalGrandsireRegistryId" placeholder="HO840003283437601"
+              class="w-full font-data-mono text-data-mono bg-surface-container-low border border-outline-variant rounded px-sm py-sm focus:border-primary focus:ring-1 focus:ring-primary outline-none" />
+          </div>
+        </div>
+      </section>
+
+      <section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-md shadow-sm">
         <h2 class="font-headline-sm text-headline-sm text-on-surface mb-sm">{{ 'cowIntake.breedingObjective' | transloco }}</h2>
         <p class="font-body-sm text-body-sm text-on-surface-variant mb-md">{{ 'cowIntake.breedingObjectiveDesc' | transloco }}</p>
         <select id="objective-selector" name="objective" [(ngModel)]="objective"

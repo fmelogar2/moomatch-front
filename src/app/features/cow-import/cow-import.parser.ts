@@ -4,6 +4,7 @@ import {
   IMPORT_COLUMNS,
   ImportColumn,
   normalizeHeader,
+  PEDIGREE_COLUMNS,
   resolveOption,
 } from './cow-import.format';
 
@@ -272,8 +273,24 @@ function parseRow(row: number, values: Map<string, CellValue>): ImportRow {
       daysOpen: out['days_open'] as number | null,
     },
     healthEvents: [],
+    pedigree: pedigreeOf(out),
   };
   return { row, identifier, payload, issues };
+}
+
+/** Blank pedigree cells are unknown ancestors; no ancestor at all → null. */
+function pedigreeOf(out: Record<string, unknown>): CowIntakePayload['pedigree'] {
+  const [sire, dam, paternal, maternal] = PEDIGREE_COLUMNS.map((key) => {
+    const value = out[key] as string | null | undefined;
+    return value ? value.trim().toUpperCase() : null;
+  });
+  if (!sire && !dam && !paternal && !maternal) return null;
+  return {
+    sireRegistryId: sire,
+    damRegistryId: dam,
+    paternalGrandsireRegistryId: paternal,
+    maternalGrandsireRegistryId: maternal,
+  };
 }
 
 type CellResult =

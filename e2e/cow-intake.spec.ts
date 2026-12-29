@@ -12,6 +12,7 @@ test.describe('Manual cow intake', () => {
     await page.locator('#registration-name').fill('Luna');
     await page.locator('#dob').fill('2021-03-15');
     await page.locator('#objective-selector').selectOption('FERTILITY');
+    await page.locator('#sire').fill(' ho840003283437601 ');
 
     await page.getByRole('button', { name: 'Production' }).click();
     await expect(page.getByRole('heading', { name: 'Production Record' })).toBeVisible();
@@ -41,6 +42,12 @@ test.describe('Manual cow intake', () => {
     expect(sent).toHaveLength(1);
     expect(sent[0].herdId).toBe('herd-1');
     expect(sent[0].cow).toMatchObject({ identifier: 'CO 777', objective: 'FERTILITY', linearClassifications: {} });
+    expect(sent[0].cow['pedigree']).toEqual({
+      sireRegistryId: 'HO840003283437601',
+      damRegistryId: null,
+      paternalGrandsireRegistryId: null,
+      maternalGrandsireRegistryId: null,
+    });
     expect(sent[0].healthEvents).toEqual([{ eventType: 'MASTITIS', severity: 'MILD', occurredAt: '2026-11-02' }]);
   });
 

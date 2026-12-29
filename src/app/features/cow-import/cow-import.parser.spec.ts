@@ -58,8 +58,30 @@ describe('parseImportRows', () => {
       production: { lactationNumber: 2, fatPercent: 3.8, measurementBasis: 'CURRENT_TEST_DAY' },
       reproductiveStatus: { status: 'PREGNANT', lastCalvingDate: '2024-08-10', daysOpen: 85 },
       healthEvents: [],
+      pedigree: {
+        sireRegistryId: 'HO840003283437601',
+        damRegistryId: null,
+        paternalGrandsireRegistryId: 'HO840003213129494',
+        maternalGrandsireRegistryId: 'HO840003236792832',
+      },
     });
     expect(row.payload?.linearClassifications['STATURE']).toBe(6);
+  });
+
+  it('reads pedigree columns by their Spanish headers and sends null when every ancestor is blank', () => {
+    const result = parseImportRows([
+      ['identificacion', 'Registro Padre', 'Abuelo Materno'],
+      ['CO 1', ' ho840003258825379 ', ''],
+      ['CO 2', '', ''],
+    ]);
+
+    expect(result.rows[0].payload?.pedigree).toEqual({
+      sireRegistryId: 'HO840003258825379',
+      damRegistryId: null,
+      paternalGrandsireRegistryId: null,
+      maternalGrandsireRegistryId: null,
+    });
+    expect(result.rows[1].payload?.pedigree).toBeNull();
   });
 
   it('matches Spanish alias headers case/accent-insensitively and leaves blank traits out', () => {

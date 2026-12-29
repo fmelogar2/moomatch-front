@@ -58,6 +58,14 @@ export interface HealthEventInput {
   occurredAt: string;
 }
 
+/** Registry IDs of the parents and grandsires (e.g. HO840003283437601); null = unknown. */
+export interface PedigreeInput {
+  sireRegistryId: string | null;
+  damRegistryId: string | null;
+  paternalGrandsireRegistryId: string | null;
+  maternalGrandsireRegistryId: string | null;
+}
+
 /** CowProfile + LinearClassification[] intake payload (E-2). */
 export interface CowIntakePayload {
   identifier: string;
@@ -68,6 +76,8 @@ export interface CowIntakePayload {
   production: ProductionRecordInput;
   reproductiveStatus: ReproductiveStatusInput;
   healthEvents: HealthEventInput[];
+  /** Null when no ancestor is known. */
+  pedigree: PedigreeInput | null;
 }
 
 const TRAIT_DEFINITIONS: TraitDefinition[] = [

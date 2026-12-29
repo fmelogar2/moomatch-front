@@ -219,6 +219,14 @@
       "network": "No se pudo contactar al servidor.",
       "server": "No se pudo guardar la vaca. Intenta de nuevo.",
       "herdsLoad": "No se pudieron cargar los rebaños."
+    },
+    "pedigree": {
+      "title": "Pedigrí",
+      "hint": "Número de registro de cada ancestro (por ejemplo HO840003283437601). Deja en blanco los que no conozcas. Se usa para calcular la consanguinidad con cada toro.",
+      "sireRegistryId": "Padre",
+      "damRegistryId": "Madre",
+      "paternalGrandsireRegistryId": "Abuelo paterno",
+      "maternalGrandsireRegistryId": "Abuelo materno"
     }
   },
   "cowImport": {

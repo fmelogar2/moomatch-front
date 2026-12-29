@@ -219,6 +219,14 @@
       "network": "Could not reach the server.",
       "server": "Could not save the cow. Please try again.",
       "herdsLoad": "Could not load herds."
+    },
+    "pedigree": {
+      "title": "Pedigree",
+      "hint": "Registry ID of each ancestor (e.g. HO840003283437601). Leave unknown ones blank. Used to compute inbreeding with each bull.",
+      "sireRegistryId": "Sire",
+      "damRegistryId": "Dam",
+      "paternalGrandsireRegistryId": "Paternal grandsire",
+      "maternalGrandsireRegistryId": "Maternal grandsire"
     }
   },
   "cowImport": {

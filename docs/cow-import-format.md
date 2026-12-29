@@ -59,8 +59,16 @@ Pantalla: **Cow Intake → Importar archivo** (`/cows/import`). La definición e
 | `reproductive_status` | `estado_reproductivo` | opción | `OPEN`, `BRED`, `PREGNANT`, `DRY`, `FRESH` | sin registrar (obligatorio si hay fecha de parto o días abiertos) |
 | `last_calving_date` | `fecha_ultimo_parto` | fecha | | vacío |
 | `days_open` | `dias_abiertos` | entero | 0–1000 | vacío |
+| `sire_registry_id` | `registro_padre`, `padre` | texto | número de registro, p. ej. `HO840003283437601` | desconocido |
+| `dam_registry_id` | `registro_madre`, `madre` | texto | número de registro | desconocido |
+| `paternal_grandsire_registry_id` | `registro_abuelo_paterno`, `abuelo_paterno` | texto | número de registro | desconocido |
+| `maternal_grandsire_registry_id` | `registro_abuelo_materno`, `abuelo_materno` | texto | número de registro | desconocido |
 
 Un rasgo lineal en blanco no se envía ni se guarda: la vaca queda sin esa clasificación.
+
+El pedigrí se usa para calcular la consanguinidad esperada con cada toro. Use el número de registro
+completo (raza + país + número, como lo publica la NAAB: `HO840003283437601`); espacios y guiones se ignoran.
+Un ancestro en blanco queda como desconocido.
 
 ## Valores de las opciones
 

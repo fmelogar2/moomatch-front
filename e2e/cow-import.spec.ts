@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises';
+import { readSheet } from 'read-excel-file/node';
 import writeXlsxFile from 'write-excel-file/node';
 import { expect, test } from './support/fixtures';
 
@@ -64,7 +65,9 @@ test.describe('Bulk cow import', () => {
     await importButton.click();
 
     await expect(page.getByRole('status')).toContainText('1 cows imported');
-    await expect(page.getByRole('status')).toContainText('already in the herd and were skipped: CO 1');
+    await expect(page.getByRole('status')).toContainText(
+      'already in the herd and were skipped: CO 1',
+    );
     expect(body?.herdId).toBe('herd-b');
     expect(body?.cows[0]).toMatchObject({ identifier: 'CO 1', production: { fatPercent: 3.8 } });
   });
@@ -118,13 +121,13 @@ test.describe('Bulk cow import', () => {
       .setInputFiles(
         csvFile(
           'rebano.csv',
-          '\uFEFFIdentificación;Fecha Nacimiento;Grasa;Estado Reproductivo\nCO 10;01/02/2022;3,9;preñada\nCO 11;02/02/2022;4,0;bred\n',
+          '\uFEFFIdentificación;Fecha Nacimiento;Grasa;Estado Reproductivo\nCO 10;01/02/2022;3,9;preñada\nCO 11;02/02/2022;4,0;bred\nCO 12;03/02/2022;4,1;embarazada\n',
         ),
       );
 
     const rows = page.getByTestId('import-rows');
-    await expect(rows).toContainText("reproductive_status: 'preñada' is not one of");
-    await expect(page.getByTestId('import-summary')).toContainText('1 valid');
+    await expect(rows).toContainText("reproductive_status: 'embarazada' is not one of OPEN, BRED");
+    await expect(page.getByTestId('import-summary')).toContainText('2 valid');
   });
 
   test('accepts a Windows-1252 CSV, as Excel saves it by default', async ({ adminPage: page }) => {
@@ -171,13 +174,11 @@ test.describe('Bulk cow import', () => {
   });
 
   test('rejects unsupported file types', async ({ adminPage: page }) => {
-    await page
-      .locator('#cow-import-file')
-      .setInputFiles({
-        name: 'herd.pdf',
-        mimeType: 'application/pdf',
-        buffer: Buffer.from('%PDF'),
-      });
+    await page.locator('#cow-import-file').setInputFiles({
+      name: 'herd.pdf',
+      mimeType: 'application/pdf',
+      buffer: Buffer.from('%PDF'),
+    });
 
     await expect(page.getByRole('alert')).toContainText('Could not read herd.pdf');
   });
@@ -214,5 +215,80 @@ test.describe('Bulk cow import', () => {
     await expect(table).toContainText(
       'CURRENT_TEST_DAY | LACTATION_AVERAGE | MATURE_EQUIVALENT_305D',
     );
+  });
+
+  test.describe('in Spanish', () => {
+    test.beforeEach(async ({ adminPage: page }) => {
+      await page.getByRole('button', { name: /^ES$/ }).click();
+      await expect(
+        page.getByRole('heading', { name: 'Carga masiva de vacas', level: 1 }),
+      ).toBeVisible();
+    });
+
+    test('downloads a Spanish CSV template that imports cleanly', async ({ adminPage: page }) => {
+      const downloadPromise = page.waitForEvent('download');
+      await page.getByRole('button', { name: 'Plantilla CSV' }).click();
+      const download = await downloadPromise;
+
+      expect(download.suggestedFilename()).toBe('plantilla-vacas-moomatch.csv');
+      const text = await readFile(await download.path(), 'utf-8');
+      const [header, example] = text.replace(/^\uFEFF/, '').split('\r\n');
+      expect(header).toMatch(/^identificacion;nombre_registro;fecha_nacimiento;objetivo;estatura;/);
+      expect(example).toContain('PREÑADA');
+
+      await page.locator('#cow-import-file').setInputFiles(csvFile('plantilla.csv', text));
+      await expect(page.getByTestId('import-summary')).toContainText('1 válidas');
+    });
+
+    test('downloads a Spanish Excel template that imports cleanly', async ({ adminPage: page }) => {
+      const downloadPromise = page.waitForEvent('download');
+      await page.getByRole('button', { name: 'Plantilla Excel' }).click();
+      const download = await downloadPromise;
+
+      expect(download.suggestedFilename()).toBe('plantilla-vacas-moomatch.xlsx');
+      const buffer = await readFile(await download.path());
+      const rows = await readSheet(buffer);
+      expect(rows[0].slice(0, 3)).toEqual([
+        'identificacion',
+        'nombre_registro',
+        'fecha_nacimiento',
+      ]);
+
+      await page.locator('#cow-import-file').setInputFiles({
+        name: 'plantilla.xlsx',
+        mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        buffer,
+      });
+      await expect(page.getByTestId('import-summary')).toContainText('1 válidas');
+    });
+
+    test('still imports an English file, and names columns in Spanish in errors', async ({
+      adminPage: page,
+    }) => {
+      await page
+        .locator('#cow-import-file')
+        .setInputFiles(
+          csvFile(
+            'herd.csv',
+            'identifier,STATURE,reproductive_status\nCO 1,6,PREGNANT\nCO 2,12,OPEN\n',
+          ),
+        );
+
+      await expect(page.getByTestId('import-summary')).toContainText('1 válidas');
+      await expect(page.getByTestId('import-rows')).toContainText(
+        "estatura: '12' debe estar entre 1 y 9.",
+      );
+    });
+
+    test('lists columns with Spanish names, trait names and option values', async ({
+      adminPage: page,
+    }) => {
+      await page.getByRole('button', { name: 'Ver columnas' }).click();
+
+      const table = page.getByTestId('format-columns');
+      await expect(table).toContainText('fecha_nacimiento');
+      await expect(table).toContainText('Inserción de ubre anterior');
+      await expect(table).toContainText('VACIA | SERVIDA | PREÑADA | SECA | FRESCA');
+    });
   });
 });

@@ -62,7 +62,7 @@ describe('parseImportRows', () => {
     expect(row.payload?.linearClassifications['STATURE']).toBe(6);
   });
 
-  it('matches Spanish alias headers case/accent-insensitively and fills defaults for blanks', () => {
+  it('matches Spanish alias headers case/accent-insensitively and leaves blank traits out', () => {
     const result = parseImportRows([
       ['Identificación', 'Fecha Nacimiento', 'Estatura', 'Estado Reproductivo', 'Columna Rara'],
       ['CO 9', '01/02/2022', '', 'bred', 'x'],
@@ -73,7 +73,7 @@ describe('parseImportRows', () => {
     expect(payload.identifier).toBe('CO 9');
     expect(payload.dateOfBirth).toBe('2022-02-01');
     expect(payload.objective).toBe('TPI');
-    expect(payload.linearClassifications['STATURE']).toBe(5);
+    expect(payload.linearClassifications).toEqual({});
     expect(payload.reproductiveStatus.status).toBe('BRED');
     expect(payload.production.measurementBasis).toBe('CURRENT_TEST_DAY');
   });
@@ -113,5 +113,84 @@ describe('parseImportRows', () => {
       'missingIdentifierColumn',
     );
     expect(parseImportRows([[], ['', '']]).fileIssues[0].code).toBe('emptyFile');
+  });
+
+  it('accepts Spanish option values (with or without accents) and maps them to codes', () => {
+    const result = parseImportRows([
+      ['identificacion', 'estado_reproductivo', 'objetivo', 'base_medicion'],
+      ['CO 1', 'Preñada', 'fertilidad', 'promedio lactancia'],
+      ['CO 2', 'PRENADA', 'EXPOSICION', 'CURRENT_TEST_DAY'],
+    ]);
+
+    expect(result.rows.map((r) => r.issues)).toEqual([[], []]);
+    expect(result.rows[0].payload).toMatchObject({
+      objective: 'FERTILITY',
+      reproductiveStatus: { status: 'PREGNANT' },
+      production: { measurementBasis: 'LACTATION_AVERAGE' },
+    });
+    expect(result.rows[1].payload?.objective).toBe('SHOW');
+  });
+});
+
+describe('localized templates', () => {
+  it('writes the Spanish template with Spanish headers, options, dates and decimal comma', () => {
+    const csv = buildCsvTemplate('es');
+    const [header, example] = parseCsv(csv);
+
+    expect(header.slice(0, 5)).toEqual([
+      'identificacion',
+      'nombre_registro',
+      'fecha_nacimiento',
+      'objetivo',
+      'estatura',
+    ]);
+    expect(example).toContain('15/03/2021');
+    expect(example).toContain('PREÑADA');
+    expect(example).toContain('3,8');
+  });
+
+  it.each(['en', 'es'] as const)('round-trips the %s template into the same payload', (lang) => {
+    const result = parseImportRows(parseCsv(buildCsvTemplate(lang)));
+
+    expect(result.fileIssues).toEqual([]);
+    expect(result.ignoredColumns).toEqual([]);
+    expect(result.rows[0].issues).toEqual([]);
+    expect(result.rows[0].payload).toEqual(
+      parseImportRows(parseCsv(buildCsvTemplate('en'))).rows[0].payload,
+    );
+  });
+});
+
+describe('blank values are not invented', () => {
+  it('sends only the traits the file gives and no status when it is blank', () => {
+    const result = parseImportRows([
+      ['identifier', 'STATURE', 'UDDER_DEPTH', 'reproductive_status'],
+      ['CO 1', '7', '', ''],
+    ]);
+
+    const payload = result.rows[0].payload!;
+    expect(payload.linearClassifications).toEqual({ STATURE: 7 });
+    expect(payload.reproductiveStatus.status).toBeNull();
+  });
+
+  it('requires a status when the calving date or days open are given', () => {
+    const result = parseImportRows([
+      ['identifier', 'reproductive_status', 'last_calving_date', 'days_open'],
+      ['CO 1', '', '2024-08-10', ''],
+      ['CO 2', '', '', '40'],
+      ['CO 3', 'FRESH', '2024-08-10', '40'],
+    ]);
+
+    expect(result.rows[0].issues).toMatchObject([
+      { column: 'reproductive_status', code: 'statusRequired' },
+    ]);
+    expect(result.rows[1].issues).toMatchObject([
+      { column: 'reproductive_status', code: 'statusRequired' },
+    ]);
+    expect(result.rows[2].payload?.reproductiveStatus).toEqual({
+      status: 'FRESH',
+      lastCalvingDate: '2024-08-10',
+      daysOpen: 40,
+    });
   });
 });

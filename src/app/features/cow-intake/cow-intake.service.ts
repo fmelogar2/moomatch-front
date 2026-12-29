@@ -34,7 +34,8 @@ export type ReproductiveStatusCode = 'OPEN' | 'BRED' | 'PREGNANT' | 'DRY' | 'FRE
 
 /** ReproductiveStatus (docs/moomatch-HLD.md Data Model → Cow & Herd), E-7. */
 export interface ReproductiveStatusInput {
-  status: ReproductiveStatusCode;
+  /** null = not recorded (bulk import leaves it blank rather than assuming OPEN). */
+  status: ReproductiveStatusCode | null;
   lastCalvingDate: string | null;
   daysOpen: number | null;
 }

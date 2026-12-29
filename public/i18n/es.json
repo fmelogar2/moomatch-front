@@ -226,15 +226,15 @@
     "subtitle": "Ingresa un grupo de animales de una vez desde un archivo CSV o Excel (.xlsx).",
     "manualEntry": "Ingreso manual",
     "formatTitle": "1. Prepara tu archivo",
-    "formatDesc": "Una fila por vaca y la primera fila con los nombres de columna. Solo 'identifier' es obligatoria; los rasgos lineales en blanco quedan sin clasificar (5). Descarga una plantilla para empezar o exporta desde tu sistema con estos nombres de columna.",
+    "formatDesc": "Una fila por vaca y la primera fila con los nombres de columna. Solo 'identificacion' es obligatoria; lo que dejes en blanco queda vacío: los rasgos lineales en blanco quedan sin clasificar y el estado reproductivo sin registrar. Descarga una plantilla para empezar o exporta desde tu sistema con estos nombres de columna.",
     "downloadCsv": "Plantilla CSV",
     "downloadXlsx": "Plantilla Excel",
     "showColumns": "Ver columnas",
     "hideColumns": "Ocultar columnas",
-    "formatNotes": "Los encabezados se comparan sin importar mayúsculas ni tildes, y también se acepta el alias en español. Fechas: AAAA-MM-DD o DD/MM/AAAA. Los decimales aceptan coma o punto. El CSV puede usar ',' o ';'. Los eventos de salud no se importan; agrégalos desde el ingreso manual.",
+    "formatNotes": "La plantilla sale en el idioma de la aplicación. Se importan archivos en español o en inglés: los encabezados se comparan sin importar mayúsculas ni tildes en cualquiera de los dos idiomas, y las opciones aceptan el valor en español o el código en inglés. Fechas: AAAA-MM-DD o DD/MM/AAAA. Los decimales aceptan coma o punto. El CSV puede usar ',' o ';'. Los eventos de salud no se importan; agrégalos desde el ingreso manual.",
     "col": {
       "column": "Columna",
-      "alias": "Alias",
+      "alias": "Nombre en inglés",
       "type": "Tipo",
       "rules": "Valores permitidos",
       "row": "Fila",
@@ -277,7 +277,7 @@
     "importAnother": "Importar otro archivo",
     "error": {
       "emptyFile": "El archivo está vacío.",
-      "missingIdentifierColumn": "El archivo no tiene la columna 'identifier' (alias: 'identificacion'). Revisa la fila de encabezados.",
+      "missingIdentifierColumn": "El archivo no tiene la columna 'identificacion' (o 'identifier'). Revisa la fila de encabezados.",
       "duplicateColumn": "La columna '{{column}}' aparece más de una vez.",
       "required": "{{column}}: obligatorio.",
       "notANumber": "{{column}}: '{{value}}' no es un número.",
@@ -285,7 +285,8 @@
       "outOfRange": "{{column}}: '{{value}}' debe estar entre {{min}} y {{max}}.",
       "invalidDate": "{{column}}: '{{value}}' no es una fecha válida (AAAA-MM-DD o DD/MM/AAAA).",
       "invalidOption": "{{column}}: '{{value}}' no es una de {{allowed}}.",
-      "duplicateIdentifier": "identifier: duplicada, aparece primero en la fila {{firstRow}}."
+      "duplicateIdentifier": "identificacion: duplicada, aparece primero en la fila {{firstRow}}.",
+      "statusRequired": "{{column}}: obligatorio cuando hay fecha de último parto o días abiertos."
     }
   },
   "recommendationAnalysis": {
@@ -529,5 +530,85 @@
       "EXPIRED": "Vencida"
     },
     "refresh": "Actualizar"
+  },
+  "trait": {
+    "STATURE": {
+      "name": "Estatura",
+      "low": "Baja",
+      "mid": "Intermedia",
+      "high": "Alta"
+    },
+    "CHEST_WIDTH": {
+      "name": "Ancho de pecho",
+      "low": "Estrecho",
+      "mid": "Intermedio",
+      "high": "Ancho"
+    },
+    "BODY_DEPTH": {
+      "name": "Profundidad corporal",
+      "low": "Poco profunda",
+      "mid": "Intermedia",
+      "high": "Profunda"
+    },
+    "RUMP_ANGLE": {
+      "name": "Ángulo de grupa",
+      "low": "Isquiones altos",
+      "mid": "Nivelada",
+      "high": "Muy caída"
+    },
+    "RIB_STRUCTURE": {
+      "name": "Estructura de costillas",
+      "low": "Poca angulosidad",
+      "mid": "Intermedia",
+      "high": "Muy angulosa"
+    },
+    "FOOT_ANGLE": {
+      "name": "Ángulo de pezuña",
+      "low": "Muy bajo",
+      "mid": "Intermedio",
+      "high": "Muy pronunciado"
+    },
+    "REAR_LEGS_SET": {
+      "name": "Patas traseras vista lateral",
+      "low": "Rectas",
+      "mid": "Intermedias",
+      "high": "Curvas (en hoz)"
+    },
+    "LOCOMOTION": {
+      "name": "Locomoción",
+      "low": "Paso corto, abducción severa",
+      "mid": "Intermedia",
+      "high": "Paso largo, sin abducción"
+    },
+    "FORE_UDDER_ATTACHMENT": {
+      "name": "Inserción de ubre anterior",
+      "low": "Débil y suelta",
+      "mid": "Intermedia",
+      "high": "Muy fuerte y firme"
+    },
+    "UDDER_DEPTH": {
+      "name": "Profundidad de ubre",
+      "low": "Bajo el corvejón",
+      "mid": "Intermedia",
+      "high": "Poco profunda"
+    },
+    "REAR_UDDER_HEIGHT": {
+      "name": "Altura de ubre posterior",
+      "low": "Muy baja",
+      "mid": "Intermedia",
+      "high": "Alta"
+    },
+    "TEAT_LENGTH": {
+      "name": "Largo de pezones",
+      "low": "Cortos",
+      "mid": "Intermedios",
+      "high": "Largos"
+    },
+    "BODY_CONDITION_SCORE": {
+      "name": "Condición corporal",
+      "low": "Pobre",
+      "mid": "Intermedia",
+      "high": "Muy gorda"
+    }
   }
 }

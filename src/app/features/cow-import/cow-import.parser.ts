@@ -1,5 +1,11 @@
 import { CowIntakePayload, TRAIT_CODES } from '../cow-intake/cow-intake.service';
-import { HEADER_LOOKUP, IMPORT_COLUMNS, ImportColumn, normalizeHeader } from './cow-import.format';
+import {
+  HEADER_LOOKUP,
+  IMPORT_COLUMNS,
+  ImportColumn,
+  normalizeHeader,
+  resolveOption,
+} from './cow-import.format';
 
 export type CellValue = string | number | boolean | Date | null | undefined;
 
@@ -22,7 +28,8 @@ export type ImportErrorCode =
   | 'outOfRange'
   | 'invalidDate'
   | 'invalidOption'
-  | 'duplicateIdentifier';
+  | 'duplicateIdentifier'
+  | 'statusRequired';
 
 export interface ImportRow {
   row: number;
@@ -221,14 +228,23 @@ function parseRow(row: number, values: Map<string, CellValue>): ImportRow {
   }
 
   const identifier = (out['identifier'] as string | null) ?? '';
+  // A blank status means "not recorded"; calving data without one can't be stored truthfully.
+  if (
+    out['reproductive_status'] === null &&
+    (out['last_calving_date'] !== null || out['days_open'] !== null) &&
+    !issues.some((i) => i.column === 'reproductive_status')
+  ) {
+    issues.push({ row, column: 'reproductive_status', code: 'statusRequired' });
+  }
   if (issues.length > 0) {
     return { row, identifier, payload: null, issues };
   }
 
   const linearClassifications: Record<string, number> = {};
   for (const code of TRAIT_CODES) {
-    // Blank trait = not classified yet: same neutral midpoint the manual screen starts from.
-    linearClassifications[code] = (out[code] as number | null) ?? 5;
+    // Blank trait = not classified: send nothing rather than a score nobody gave.
+    const score = out[code] as number | null;
+    if (score !== null) linearClassifications[code] = score;
   }
 
   const payload: CowIntakePayload = {
@@ -249,8 +265,9 @@ function parseRow(row: number, values: Map<string, CellValue>): ImportRow {
         'CURRENT_TEST_DAY') as CowIntakePayload['production']['measurementBasis'],
     },
     reproductiveStatus: {
-      status: ((out['reproductive_status'] as string | null) ??
-        'OPEN') as CowIntakePayload['reproductiveStatus']['status'],
+      // Blank = not recorded (null), never defaulted to OPEN.
+      status: out['reproductive_status'] as
+        string | null as CowIntakePayload['reproductiveStatus']['status'],
       lastCalvingDate: (out['last_calving_date'] as string | null) ?? null,
       daysOpen: out['days_open'] as number | null,
     },
@@ -267,11 +284,8 @@ function parseCell(column: ImportColumn, raw: string | number | boolean | Date):
     case 'text':
       return { value: String(raw).trim() };
     case 'enum': {
-      const code = String(raw)
-        .trim()
-        .toUpperCase()
-        .replace(/[\s-]+/g, '_');
-      return column.allowed?.includes(code)
+      const code = resolveOption(column, String(raw));
+      return code
         ? { value: code }
         : { error: 'invalidOption', params: { allowed: (column.allowed ?? []).join(', ') } };
     }

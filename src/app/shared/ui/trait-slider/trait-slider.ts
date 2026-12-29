@@ -23,6 +23,8 @@ import { FormsModule, NG_VALUE_ACCESSOR, ControlValueAccessor } from '@angular/f
 })
 export class TraitSliderComponent implements ControlValueAccessor {
   @Input({ required: true }) traitCode = '';
+  /** Translated trait name (i18n key trait.<CODE>.name); falls back to the code. */
+  @Input() label = '';
   @Input({ required: true }) lowLabel = '';
   @Input({ required: true }) midLabel = '';
   @Input({ required: true }) highLabel = '';

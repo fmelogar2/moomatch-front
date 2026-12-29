@@ -1,6 +1,6 @@
 <div class="py-sm">
   <div class="flex items-center justify-between mb-1">
-    <span class="text-body-sm text-on-surface-variant">{{ traitCode }}</span>
+    <span class="text-body-sm text-on-surface-variant" [attr.data-trait]="traitCode">{{ label || traitCode }}</span>
     <span class="font-data-mono text-data-mono text-primary bg-primary-container/10 px-xs rounded">{{ value }}</span>
   </div>
 

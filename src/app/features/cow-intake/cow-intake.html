@@ -115,9 +115,10 @@
                   @for (trait of traitsFor(category); track trait.traitCode) {
                     <app-trait-slider
                       [traitCode]="trait.traitCode"
-                      [lowLabel]="trait.lowLabel"
-                      [midLabel]="trait.midLabel"
-                      [highLabel]="trait.highLabel"
+                      [label]="'trait.' + trait.traitCode + '.name' | transloco"
+                      [lowLabel]="'trait.' + trait.traitCode + '.low' | transloco"
+                      [midLabel]="'trait.' + trait.traitCode + '.mid' | transloco"
+                      [highLabel]="'trait.' + trait.traitCode + '.high' | transloco"
                       [sweetSpot]="sweetSpotFor(trait.traitCode)"
                       [(ngModel)]="traitValues[trait.traitCode]"
                       (ngModelChange)="markTraitTouched(trait.traitCode)"

@@ -212,7 +212,7 @@
     "subtitle": "Ingresa un grupo de animales de una vez desde un archivo CSV o Excel (.xlsx).",
     "manualEntry": "Ingreso manual",
     "formatTitle": "1. Prepara tu archivo",
-    "formatDesc": "Una fila por vaca y la primera fila con los nombres de columna. Solo 'identificacion' es obligatoria; los rasgos lineales en blanco quedan sin clasificar (5). Descarga una plantilla para empezar o exporta desde tu sistema con estos nombres de columna.",
+    "formatDesc": "Una fila por vaca y la primera fila con los nombres de columna. Solo 'identificacion' es obligatoria; lo que dejes en blanco queda vacío: los rasgos lineales en blanco quedan sin clasificar y el estado reproductivo sin registrar. Descarga una plantilla para empezar o exporta desde tu sistema con estos nombres de columna.",
     "downloadCsv": "Plantilla CSV",
     "downloadXlsx": "Plantilla Excel",
     "showColumns": "Ver columnas",
@@ -271,7 +271,8 @@
       "outOfRange": "{{column}}: '{{value}}' debe estar entre {{min}} y {{max}}.",
       "invalidDate": "{{column}}: '{{value}}' no es una fecha válida (AAAA-MM-DD o DD/MM/AAAA).",
       "invalidOption": "{{column}}: '{{value}}' no es una de {{allowed}}.",
-      "duplicateIdentifier": "identificacion: duplicada, aparece primero en la fila {{firstRow}}."
+      "duplicateIdentifier": "identificacion: duplicada, aparece primero en la fila {{firstRow}}.",
+      "statusRequired": "{{column}}: obligatorio cuando hay fecha de último parto o días abiertos."
     }
   },
   "recommendationAnalysis": {

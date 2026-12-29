@@ -212,7 +212,7 @@
     "subtitle": "Load a group of animals at once from a CSV or Excel (.xlsx) file.",
     "manualEntry": "Manual Entry",
     "formatTitle": "1. Prepare your file",
-    "formatDesc": "One row per cow, first row with column names. Only 'identifier' is required; blank linear traits are left unclassified (5). Download a template to start, or export from your herd system using these column names.",
+    "formatDesc": "One row per cow, first row with column names. Only 'identifier' is required; blank cells are left empty, so blank linear traits stay unclassified and a blank reproductive status stays unrecorded. Download a template to start, or export from your herd system using these column names.",
     "downloadCsv": "CSV Template",
     "downloadXlsx": "Excel Template",
     "showColumns": "Show Columns",
@@ -271,7 +271,8 @@
       "outOfRange": "{{column}}: '{{value}}' must be between {{min}} and {{max}}.",
       "invalidDate": "{{column}}: '{{value}}' is not a valid date (YYYY-MM-DD or DD/MM/YYYY).",
       "invalidOption": "{{column}}: '{{value}}' is not one of {{allowed}}.",
-      "duplicateIdentifier": "identifier: duplicated, first seen in row {{firstRow}}."
+      "duplicateIdentifier": "identifier: duplicated, first seen in row {{firstRow}}.",
+      "statusRequired": "{{column}}: required when last calving date or days open is given."
     }
   },
   "recommendationAnalysis": {

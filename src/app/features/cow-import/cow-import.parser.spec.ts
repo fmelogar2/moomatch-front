@@ -62,7 +62,7 @@ describe('parseImportRows', () => {
     expect(row.payload?.linearClassifications['STATURE']).toBe(6);
   });
 
-  it('matches Spanish alias headers case/accent-insensitively and fills defaults for blanks', () => {
+  it('matches Spanish alias headers case/accent-insensitively and leaves blank traits out', () => {
     const result = parseImportRows([
       ['Identificación', 'Fecha Nacimiento', 'Estatura', 'Estado Reproductivo', 'Columna Rara'],
       ['CO 9', '01/02/2022', '', 'bred', 'x'],
@@ -73,7 +73,7 @@ describe('parseImportRows', () => {
     expect(payload.identifier).toBe('CO 9');
     expect(payload.dateOfBirth).toBe('2022-02-01');
     expect(payload.objective).toBe('TPI');
-    expect(payload.linearClassifications['STATURE']).toBe(5);
+    expect(payload.linearClassifications).toEqual({});
     expect(payload.reproductiveStatus.status).toBe('BRED');
     expect(payload.production.measurementBasis).toBe('CURRENT_TEST_DAY');
   });
@@ -158,5 +158,39 @@ describe('localized templates', () => {
     expect(result.rows[0].payload).toEqual(
       parseImportRows(parseCsv(buildCsvTemplate('en'))).rows[0].payload,
     );
+  });
+});
+
+describe('blank values are not invented', () => {
+  it('sends only the traits the file gives and no status when it is blank', () => {
+    const result = parseImportRows([
+      ['identifier', 'STATURE', 'UDDER_DEPTH', 'reproductive_status'],
+      ['CO 1', '7', '', ''],
+    ]);
+
+    const payload = result.rows[0].payload!;
+    expect(payload.linearClassifications).toEqual({ STATURE: 7 });
+    expect(payload.reproductiveStatus.status).toBeNull();
+  });
+
+  it('requires a status when the calving date or days open are given', () => {
+    const result = parseImportRows([
+      ['identifier', 'reproductive_status', 'last_calving_date', 'days_open'],
+      ['CO 1', '', '2024-08-10', ''],
+      ['CO 2', '', '', '40'],
+      ['CO 3', 'FRESH', '2024-08-10', '40'],
+    ]);
+
+    expect(result.rows[0].issues).toMatchObject([
+      { column: 'reproductive_status', code: 'statusRequired' },
+    ]);
+    expect(result.rows[1].issues).toMatchObject([
+      { column: 'reproductive_status', code: 'statusRequired' },
+    ]);
+    expect(result.rows[2].payload?.reproductiveStatus).toEqual({
+      status: 'FRESH',
+      lastCalvingDate: '2024-08-10',
+      daysOpen: 40,
+    });
   });
 });

@@ -129,6 +129,8 @@ test.describe('Manual cow intake', () => {
 
     await page.getByRole('button', { name: 'Clear Form' }).click();
     await expect(page.getByRole('dialog')).toContainText('Clear the form?');
+    // Wide enough to read (a theme spacing token once squeezed it to a few pixels).
+    expect((await page.getByRole('dialog').boundingBox())!.width).toBeGreaterThan(300);
     await page.getByRole('dialog').getByRole('button', { name: 'Clear', exact: true }).click();
 
     await expect(page.locator('#cow-id')).toHaveValue('');

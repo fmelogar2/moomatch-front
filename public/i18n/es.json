@@ -129,7 +129,6 @@
   "cowIntake": {
     "title": "Ingesta Manual de Vaca",
     "subtitle": "Ingresa datos fenotípicos y clasificaciones lineales para la evaluación genética.",
-    "discardDraft": "Descartar Borrador",
     "identification": "Identificación",
     "cowIdLabel": "ID de Vaca / Arete",
     "registrationNameLabel": "Nombre de Registro (Opcional)",

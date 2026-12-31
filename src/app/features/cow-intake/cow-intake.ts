@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
 import { SCC_MAX, SCC_MIN, parseCellCount, sccToScs } from './somatic-cells';
 import { TraitStandard, idealBand } from './trait-ideal';
@@ -54,7 +54,6 @@ const CATEGORY_LABEL_KEY: Record<TraitCategory, string> = {
 })
 export class CowIntakeComponent implements OnInit {
   private readonly cowIntakeService = inject(CowIntakeService);
-  private readonly router = inject(Router);
   private readonly transloco = inject(TranslocoService);
 
   readonly traitDefinitions = signal<TraitDefinition[]>([]);
@@ -352,9 +351,5 @@ export class CowIntakeComponent implements OnInit {
     this.healthEvents = [];
     this.pedigree = { sireRegistryId: '', damRegistryId: '', paternalGrandsireRegistryId: '', maternalGrandsireRegistryId: '' };
     this.activeTab.set('linear');
-  }
-
-  discardDraft(): void {
-    this.router.navigateByUrl('/herds');
   }
 }

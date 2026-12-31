@@ -129,7 +129,6 @@
   "cowIntake": {
     "title": "Manual Cow Intake",
     "subtitle": "Enter phenotypic data and linear classifications for genetic evaluation.",
-    "discardDraft": "Discard Draft",
     "identification": "Identification",
     "cowIdLabel": "Cow ID / Ear Tag",
     "registrationNameLabel": "Registration Name (Optional)",

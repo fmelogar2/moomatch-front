@@ -191,10 +191,14 @@
                   class="w-full font-data-mono text-data-mono bg-surface-container-low border border-outline-variant rounded px-sm py-sm focus:border-primary focus:ring-1 focus:ring-primary outline-none" />
               </div>
               <div>
-                <label class="block font-label-caps text-label-caps text-on-surface-variant mb-xs">{{ 'cowIntake.production.somaticCellScore' | transloco }}</label>
-                <input type="number" min="0" max="10" step="0.1" [(ngModel)]="production.somaticCellScore" name="somaticCellScore"
+                <label class="block font-label-caps text-label-caps text-on-surface-variant mb-xs">{{ 'cowIntake.production.somaticCellCount' | transloco }}</label>
+                <input type="text" inputmode="numeric" placeholder="125.000" [(ngModel)]="somaticCellCount" name="somaticCellCount" data-testid="somatic-cell-count"
                   class="w-full font-data-mono text-data-mono bg-surface-container-low border border-outline-variant rounded px-sm py-sm focus:border-primary focus:ring-1 focus:ring-primary outline-none" />
-                <p class="mt-xs font-body-sm text-body-sm text-on-surface-variant">{{ 'cowIntake.production.somaticCellScoreHint' | transloco }}</p>
+                @let scs = scsPreview();
+                @if (scs !== null) {
+                  <p class="mt-xs font-body-sm text-body-sm text-primary" data-testid="scs-preview">{{ 'cowIntake.production.scsPreview' | transloco: { scs: scs } }}</p>
+                }
+                <p class="mt-xs font-body-sm text-body-sm text-on-surface-variant">{{ 'cowIntake.production.somaticCellCountHint' | transloco }}</p>
               </div>
               <div>
                 <label class="block font-label-caps text-label-caps text-on-surface-variant mb-xs">{{ 'cowIntake.production.measurementBasis' | transloco }}</label>

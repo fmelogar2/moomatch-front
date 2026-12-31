@@ -161,7 +161,9 @@
       "solidsPercent": "% de Sólidos",
       "somaticCellScore": "Puntaje de Células Somáticas",
       "measurementBasis": "Base de Medición",
-      "somaticCellScoreHint": "Puntaje (SCS) de 0 a 10, no el recuento de células. Un recuento de 100.000 células/mL equivale a 3,0."
+      "somaticCellCount": "Recuento de Células Somáticas (células/mL)",
+      "somaticCellCountHint": "Escribe el recuento tal como lo mide la finca, p. ej. 125.000. La app lo convierte al puntaje (SCS) con el que se compara con los toros.",
+      "scsPreview": "Equivale a SCS {{scs}}"
     },
     "measurementBasis": {
       "CURRENT_TEST_DAY": "Día de Prueba Actual",
@@ -259,7 +261,8 @@
       "integer": "Entero",
       "decimal": "Decimal",
       "enum": "Opción",
-      "trait": "Rasgo 1–9"
+      "trait": "Rasgo 1–9",
+      "cellCount": "Recuento (células/mL)"
     },
     "dropTitle": "2. Arrastra tu archivo aquí o haz clic para elegirlo",
     "dropHint": ".csv o .xlsx — se lee la primera hoja",

@@ -62,16 +62,41 @@ test.describe('Manual cow intake', () => {
   test('names the production field that is out of range instead of sending it', async ({ adminPage: page }) => {
     await page.locator('#cow-id').fill('CO 2001');
     await page.getByRole('button', { name: 'Production' }).click();
-    await page.locator('input[name="somaticCellScore"]').fill('100');
+    await page.locator('input[name="lactationNumber"]').fill('50');
     await page.getByRole('button', { name: 'Save Cow' }).click();
 
     await expect(page.getByRole('alert')).toHaveText(
-      'Somatic Cell Score must be between 0 and 10 (you entered 100).',
+      'Lactation Number must be between 1 and 20 (you entered 50).',
     );
     const sent = await page.evaluate(() =>
       (window as unknown as { __manualIntakes: () => Promise<unknown[]> }).__manualIntakes(),
     );
     expect(sent).toHaveLength(0);
+  });
+
+  test('takes the somatic cell count as the farm records it and sends the score', async ({ adminPage: page }) => {
+    await page.locator('#cow-id').fill('CO 2001');
+    await page.getByRole('button', { name: 'Production' }).click();
+    await page.getByTestId('somatic-cell-count').fill('125.000');
+    await expect(page.getByTestId('scs-preview')).toHaveText('Equals SCS 3.32');
+    await page.getByRole('button', { name: 'Save Cow' }).click();
+
+    await expect(page.getByRole('status')).toContainText('Cow CO 2001 saved');
+    const sent = (await page.evaluate(() =>
+      (window as unknown as { __manualIntakes: () => Promise<unknown[]> }).__manualIntakes(),
+    )) as { cow: { production: Record<string, unknown> } }[];
+    expect(sent[0].cow.production['somaticCellScore']).toBe(3.32);
+  });
+
+  test('rejects a somatic cell count that is not a count', async ({ adminPage: page }) => {
+    await page.locator('#cow-id').fill('CO 2001');
+    await page.getByRole('button', { name: 'Production' }).click();
+    await page.getByTestId('somatic-cell-count').fill('125');
+    await page.getByRole('button', { name: 'Save Cow' }).click();
+
+    await expect(page.getByRole('alert')).toHaveText(
+      'Somatic Cell Count (cells/mL) must be between 1,000 and 10,000,000 (you entered 125).',
+    );
   });
 
   test('discarding the draft goes back to herd management', async ({ adminPage: page }) => {

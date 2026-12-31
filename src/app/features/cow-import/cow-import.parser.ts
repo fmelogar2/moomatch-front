@@ -1,4 +1,5 @@
 import { CowIntakePayload, TRAIT_CODES } from '../cow-intake/cow-intake.service';
+import { parseCellCount, sccToScs } from '../cow-intake/somatic-cells';
 import {
   HEADER_LOOKUP,
   IMPORT_COLUMNS,
@@ -261,7 +262,11 @@ function parseRow(row: number, values: Map<string, CellValue>): ImportRow {
       fatPercent: out['fat_percent'] as number | null,
       proteinPercent: out['protein_percent'] as number | null,
       solidsPercent: out['solids_percent'] as number | null,
-      somaticCellScore: out['somatic_cell_score'] as number | null,
+      // The count wins over a score column; both mean the same measurement.
+      somaticCellScore:
+        out['somatic_cell_count'] !== null
+          ? sccToScs(out['somatic_cell_count'] as number)
+          : (out['somatic_cell_score'] as number | null),
       measurementBasis: ((out['measurement_basis'] as string | null) ??
         'CURRENT_TEST_DAY') as CowIntakePayload['production']['measurementBasis'],
     },
@@ -309,6 +314,14 @@ function parseCell(column: ImportColumn, raw: string | number | boolean | Date):
     case 'date': {
       const iso = parseDate(raw);
       return iso ? { value: iso } : { error: 'invalidDate' };
+    }
+    case 'cellCount': {
+      const n = parseCellCount(raw);
+      if (n === null) return { error: 'notAnInteger' };
+      if (n < (column.min ?? 0) || n > (column.max ?? Infinity)) {
+        return { error: 'outOfRange', params: { min: column.min ?? '', max: column.max ?? '' } };
+      }
+      return { value: n };
     }
     case 'integer':
     case 'trait':

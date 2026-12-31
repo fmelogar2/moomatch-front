@@ -3,6 +3,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
+import { SCC_MAX, SCC_MIN, parseCellCount, sccToScs } from './somatic-cells';
 import { TraitSliderComponent } from '../../shared/ui/trait-slider/trait-slider';
 import {
   BreedingObjectiveCode,
@@ -44,7 +45,6 @@ const PRODUCTION_RANGES: { field: keyof CowIntakeComponent['production']; min: n
   { field: 'fatPercent', min: 0, max: 100 },
   { field: 'proteinPercent', min: 0, max: 100 },
   { field: 'solidsPercent', min: 0, max: 100 },
-  { field: 'somaticCellScore', min: 0, max: 10 },
 ];
 
 const CATEGORY_LABEL_KEY: Record<TraitCategory, string> = {
@@ -105,6 +105,17 @@ export class CowIntakeComponent implements OnInit {
     somaticCellScore: null as number | null,
     measurementBasis: 'CURRENT_TEST_DAY' as MeasurementBasis,
   };
+
+  /** Somatic cell count as typed (cells/mL, "125.000"); converted to the score on save. */
+  somaticCellCount = '';
+
+  /** Live score shown under the count, or null while the count is blank or not valid. */
+  scsPreview(): string | null {
+    const count = this.somaticCellCount.trim() ? parseCellCount(this.somaticCellCount) : null;
+    return count !== null && count >= SCC_MIN && count <= SCC_MAX
+      ? sccToScs(count).toLocaleString(this.transloco.getActiveLang())
+      : null;
+  }
 
   reproductiveStatus = {
     status: 'OPEN' as ReproductiveStatusCode,
@@ -218,6 +229,23 @@ export class CowIntakeComponent implements OnInit {
         return;
       }
     }
+    let somaticCellScore: number | null = null;
+    if (this.somaticCellCount.trim()) {
+      const count = parseCellCount(this.somaticCellCount);
+      if (count === null || count < SCC_MIN || count > SCC_MAX) {
+        const lang = this.transloco.getActiveLang();
+        this.saveErrorParams.set({
+          field: this.transloco.translate('cowIntake.production.somaticCellCount'),
+          min: SCC_MIN.toLocaleString(lang),
+          max: SCC_MAX.toLocaleString(lang),
+          value: this.somaticCellCount.trim(),
+        });
+        this.saveError.set('cowIntake.errors.outOfRange');
+        this.activeTab.set('production');
+        return;
+      }
+      somaticCellScore = sccToScs(count);
+    }
     const daysOpen = this.reproductiveStatus.daysOpen;
     if (daysOpen !== null && (daysOpen < 0 || daysOpen > 1000)) {
       this.saveErrorParams.set({ field: this.transloco.translate('cowIntake.reproductive.daysOpen'), min: 0, max: 1000, value: daysOpen });
@@ -244,7 +272,7 @@ export class CowIntakeComponent implements OnInit {
         dateOfBirth: this.dateOfBirth || null,
         objective: this.objective,
         linearClassifications,
-        production: { ...this.production },
+        production: { ...this.production, somaticCellScore },
         reproductiveStatus: { ...this.reproductiveStatus },
         healthEvents: this.healthEvents.map((event) => ({ ...event })),
         pedigree: this.pedigreeInput(),
@@ -300,6 +328,7 @@ export class CowIntakeComponent implements OnInit {
       somaticCellScore: null,
       measurementBasis: 'CURRENT_TEST_DAY',
     };
+    this.somaticCellCount = '';
     this.reproductiveStatus = { status: 'OPEN', lastCalvingDate: null, daysOpen: null };
     this.healthEvents = [];
     this.pedigree = { sireRegistryId: '', damRegistryId: '', paternalGrandsireRegistryId: '', maternalGrandsireRegistryId: '' };

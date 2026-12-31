@@ -54,7 +54,8 @@ Pantalla: **Cow Intake → Importar archivo** (`/cows/import`). La definición e
 | `fat_percent` | `grasa_pct`, `grasa` | decimal | 0–100 | vacío |
 | `protein_percent` | `proteina_pct`, `proteina` | decimal | 0–100 | vacío |
 | `solids_percent` | `solidos_pct`, `solidos` | decimal | 0–100 | vacío |
-| `somatic_cell_score` | `puntaje_celulas_somaticas`, `scs` | decimal | 0–10 | vacío |
+| `somatic_cell_count` | `recuento_celulas_somaticas`, `rcs`, `scc` | recuento (células/mL) | entero 1.000–10.000.000; acepta `125000`, `125.000` o `125,000` | vacío |
+| `somatic_cell_score` | `puntaje_celulas_somaticas`, `scs` | decimal | 0–10 (solo archivos antiguos; no está en la plantilla y se ignora si hay recuento) | vacío |
 | `measurement_basis` | `base_medicion` | opción | `CURRENT_TEST_DAY`, `LACTATION_AVERAGE`, `MATURE_EQUIVALENT_305D` | `CURRENT_TEST_DAY` |
 | `reproductive_status` | `estado_reproductivo` | opción | `OPEN`, `BRED`, `PREGNANT`, `DRY`, `FRESH` | sin registrar (obligatorio si hay fecha de parto o días abiertos) |
 | `last_calving_date` | `fecha_ultimo_parto` | fecha | | vacío |
@@ -107,3 +108,15 @@ La pantalla carga los rebaños activos (`GET /api/herds`), pide elegir uno y env
 - Requiere la migración `V3__cow_bulk_import.sql`, que ejecuta `backoffice-service` al iniciar.
 - Rasgos ausentes no se guardan. Sin `reproductiveStatus.status` no se crea fila de estado reproductivo (requiere
   moomatch-service con la rama `claude/bulk-import-no-invented-values`; antes se guardaba OPEN).
+
+## Células somáticas
+
+En la finca se mide el **recuento** de células somáticas (RCS, células/mL). Las pruebas de los toros y
+el scoring usan el **puntaje lineal** (SCS, 0–10). La app convierte el recuento al guardar, tanto en el
+archivo como en el ingreso manual, con la fórmula estándar:
+
+SCS = log₂(RCS ÷ 100.000) + 3
+
+Ejemplos: 50.000 → 2,0 · 100.000 → 3,0 · 125.000 → 3,32 · 200.000 → 4,0 · 400.000 → 5,0. El puntaje se
+redondea a 2 decimales y se limita a 0–10.
+

@@ -161,7 +161,9 @@
       "solidsPercent": "Solids %",
       "somaticCellScore": "Somatic Cell Score",
       "measurementBasis": "Measurement Basis",
-      "somaticCellScoreHint": "Score (SCS) from 0 to 10, not the cell count. A count of 100,000 cells/mL is a score of 3.0."
+      "somaticCellCount": "Somatic Cell Count (cells/mL)",
+      "somaticCellCountHint": "Type the count as the farm records it, e.g. 125,000. The app converts it to the score (SCS) used to compare with bulls.",
+      "scsPreview": "Equals SCS {{scs}}"
     },
     "measurementBasis": {
       "CURRENT_TEST_DAY": "Current Test Day",
@@ -259,7 +261,8 @@
       "integer": "Integer",
       "decimal": "Decimal",
       "enum": "Option",
-      "trait": "Trait 1–9"
+      "trait": "Trait 1–9",
+      "cellCount": "Cell count (cells/mL)"
     },
     "dropTitle": "2. Drop your file here or click to choose",
     "dropHint": ".csv or .xlsx — first sheet is read",

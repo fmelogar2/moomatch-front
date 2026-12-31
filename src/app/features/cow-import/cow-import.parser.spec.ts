@@ -216,3 +216,26 @@ describe('blank values are not invented', () => {
     });
   });
 });
+
+describe('somatic cell count column', () => {
+  const header = 'identifier;rcs;scs';
+
+  it('converts the count (with thousands separators) to the score', () => {
+    const result = parseImportRows(parseCsv(`${header}\nCO 1;125.000;\nCO 2;200000;9`));
+    expect(result.rows[0].payload?.production.somaticCellScore).toBe(3.32);
+    // The count wins over a score in the same row.
+    expect(result.rows[1].payload?.production.somaticCellScore).toBe(4);
+  });
+
+  it('still reads files that carry the score', () => {
+    const result = parseImportRows(parseCsv(`${header}\nCO 1;;4,2`));
+    expect(result.rows[0].payload?.production.somaticCellScore).toBe(4.2);
+  });
+
+  it('rejects a count below 1,000 cells/mL', () => {
+    const result = parseImportRows(parseCsv(`${header}\nCO 1;125;`));
+    expect(result.rows[0].issues).toEqual([
+      expect.objectContaining({ column: 'somatic_cell_count', code: 'outOfRange' }),
+    ]);
+  });
+});

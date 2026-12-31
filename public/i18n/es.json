@@ -235,7 +235,13 @@
     "idealCaption": "Ideal {{ideal}} · prom. raza {{mean}}",
     "idealCaptionNoMean": "Ideal {{ideal}}",
     "idealSources": "Ideal: {{ideal}}. Promedio: {{mean}}.",
-    "clearForm": "Limpiar Formulario"
+    "clearForm": "Limpiar Formulario",
+    "clearConfirm": {
+      "title": "¿Limpiar el formulario?",
+      "message": "Se borrarán todos los datos de esta vaca. El rebaño y el objetivo quedan elegidos.",
+      "confirm": "Limpiar",
+      "cancel": "Cancelar"
+    }
   },
   "cowImport": {
     "title": "Carga masiva de vacas",

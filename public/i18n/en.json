@@ -235,7 +235,13 @@
     "idealCaption": "Ideal {{ideal}} · breed avg {{mean}}",
     "idealCaptionNoMean": "Ideal {{ideal}}",
     "idealSources": "Ideal: {{ideal}}. Average: {{mean}}.",
-    "clearForm": "Clear Form"
+    "clearForm": "Clear Form",
+    "clearConfirm": {
+      "title": "Clear the form?",
+      "message": "All of this cow's data will be erased. The herd and objective stay selected.",
+      "confirm": "Clear",
+      "cancel": "Cancel"
+    }
   },
   "cowImport": {
     "title": "Bulk Cow Import",

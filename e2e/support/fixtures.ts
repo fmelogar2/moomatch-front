@@ -9,8 +9,8 @@ import { Page, Route, test as base, expect } from '@playwright/test';
  * MooMatch API under /api/**. Everything else in the app (routing, guard, provisioning, every
  * screen) runs for real in the browser.
  *
- * API calls with no explicit fixture answer 503, which every service already treats as "backend not
- * running" and falls back to its in-app mock data — the same thing a developer sees locally.
+ * API calls with no explicit fixture answer 503. Screens not wired to the backend yet fall back to
+ * their in-app mock data; the recommendation and herd-optimization screens show the error.
  */
 
 export type TestRole = 'FARM_ADMIN' | 'BREEDER_TECHNICIAN';
@@ -21,6 +21,8 @@ export interface MockBackendOptions {
   noInvitation?: boolean;
   /** Mark the signed-in user as platform owner and serve /backoffice/platform/*. */
   platformOwner?: boolean;
+  /** Answer 503 to every recommendation, bull and herd-optimization call. */
+  matingDown?: boolean;
 }
 
 export const TEST_USER = {
@@ -78,6 +80,37 @@ const PLATFORM_FIXTURES = {
   invitations: [
     { id: 'inv-1', email: 'new@other.farm', farmId: 'farm-2', farmName: 'Other Farm', role: 'BREEDER_TECHNICIAN', status: 'PENDING', createdAt: '2026-12-10T10:00:00Z', expiresAt: '2027-01-10T10:00:00Z' },
   ],
+};
+
+const candidate = (bullId: string, fitScore: number, inbreedingCoefficient: number | null) => ({
+  id: `cand-${bullId}`,
+  bullId,
+  fitScore,
+  explanation: [
+    { traitCode: 'UDDER_DEPTH', cowDeficiencyZ: 1.7, bullContributionZ: 1.3, description: 'Corrects udder depth: ...' },
+    { traitCode: 'INDEX', cowDeficiencyZ: null, bullContributionZ: 2.29, description: 'Improves the national index: ...' },
+    { traitCode: 'RUMP_ANGLE', cowDeficiencyZ: null, bullContributionZ: -0.8, description: 'Watch rump angle: ...' },
+  ],
+  comparisonMethod: 'NATIVE',
+  environmentCaveat: false,
+  inbreedingCoefficient,
+  reliabilityTier: 'PROVEN',
+  dataCoverage: 0.9,
+});
+
+/** Backend answers of the recommendation and herd-optimization screens. */
+const MATING = {
+  cows: [
+    { id: 'cow-1', herdId: 'herd-1', identifier: 'CO 1001', registrationName: null, breedingObjective: 'MILK' },
+    { id: 'cow-2', herdId: 'herd-1', identifier: 'CO 1002', registrationName: 'LUNA', breedingObjective: null },
+    { id: 'cow-3', herdId: 'herd-1', identifier: 'CO 1003', registrationName: null, breedingObjective: null },
+  ],
+  bulls: [
+    { id: 'bull-1', registryId: 'HO840000000000001', name: 'JACO', naabCode: '7HO1', ptaValues: { MILK: 1842 }, reliability: 0.85, semenInventory: 40 },
+    { id: 'bull-2', registryId: 'HO840000000000002', name: 'SONA', naabCode: null, ptaValues: null, reliability: null, semenInventory: null },
+  ],
+  notEligible:
+    'This cow is not eligible for mating right now (reproductive status PREGNANT; only OPEN or FRESH cows can be bred).',
 };
 
 /** Installs the fake Firebase + API routes on a page. Call before the first navigation. */
@@ -159,6 +192,122 @@ export async function mockBackend(page: Page, options: MockBackendOptions = {}):
     { id: 'herd-2', farmId: 'farm-1', name: 'Old Herd', managementSystem: 'GRAZING', region: null, status: 'INACTIVE', createdAt: '2025-01-01T00:00:00Z' },
   ];
 
+  // One stored recommendation; requesting, confirming and discarding change it like the real API does.
+  const recommendation: Record<string, unknown> = {
+    id: 'rec-1',
+    cowId: 'cow-1',
+    objective: 'TPI',
+    status: 'SCORED',
+    noMatchReason: null,
+    candidates: [candidate('bull-1', 89.87, 0.0313), candidate('bull-2', 81.2, null)],
+    confirmedBullId: null,
+    discardReason: null,
+    constraintsApplied: { inbreedingThreshold: 0.0625 },
+    createdAt: '2026-12-30T15:00:00Z',
+  };
+  const usageCaps: { id: { bullId: string; herdId: string; season: string }; maxMatings: number; currentAssignedCount: number }[] = [];
+  const jobs: Record<string, unknown>[] = [
+    { id: 'job-1', herdId: 'herd-1', status: 'COMPLETE', startedAt: '2026-12-29T15:00:00Z', completedAt: '2026-12-29T15:00:04Z', errorMessage: null },
+    { id: 'job-2', herdId: 'herd-1', status: 'FAILED', startedAt: '2026-12-28T15:00:00Z', completedAt: '2026-12-28T15:00:04Z', errorMessage: 'boom' },
+  ];
+
+  /** Returns true when it answered. */
+  const answerMating = async (route: Route, path: string, method: string): Promise<boolean> => {
+    const reply = async (body: unknown, status = 200) => {
+      await fulfillJson(route, body, status);
+      return true;
+    };
+    const mating = /\/api\/(recommendations|bulls|herd-optimization)/.test(path);
+    if (mating && options.matingDown) {
+      return reply({ message: 'down' }, 503);
+    }
+    const cow = path.match(/\/api\/cows\/(cow-\d)$/);
+    if (cow) {
+      return reply(MATING.cows.find((c) => c.id === cow[1]));
+    }
+    if (path.endsWith('/api/recommendations') && method === 'POST') {
+      const { cowId, objective } = route.request().postDataJSON() as { cowId: string; objective: string };
+      if (cowId === 'cow-3') {
+        return reply({ message: MATING.notEligible }, 409);
+      }
+      return reply(Object.assign(recommendation, { cowId, objective }));
+    }
+    if (path.endsWith('/api/recommendations')) {
+      const best = recommendation['confirmedBullId'] === 'bull-2' ? 1 : 0;
+      return reply([
+        {
+          id: 'rec-1', cowIdentifier: 'CO 1001', herdName: 'Main Herd', objective: recommendation['objective'], status: recommendation['status'],
+          createdAt: recommendation['createdAt'], bullRegistryId: MATING.bulls[best].registryId, bullName: MATING.bulls[best].name, fitScore: 89.87,
+          requestedBy: TEST_USER.email, reviewedBy: null, confirmedBy: null, discardedBy: null, discardReason: recommendation['discardReason'],
+          noMatchReason: null, correlationId: 'corr-1', configVersion: 3, scoringVersion: 'v1-complementarity', bullPoolVersion: 'pool-1',
+        },
+        {
+          id: 'rec-2', cowIdentifier: 'CO 1002', herdName: 'Main Herd', objective: 'SHOW', status: 'NO_MATCH',
+          createdAt: '2026-12-29T15:00:00Z', bullRegistryId: null, bullName: null, fitScore: null,
+          requestedBy: TEST_USER.email, reviewedBy: null, confirmedBy: null, discardedBy: null, discardReason: null,
+          noMatchReason: 'No eligible bulls: of 12 in the pool, excluded 9 by reliability (below 40%), 3 by inbreeding (above 6.25%).',
+          correlationId: 'corr-2', configVersion: 3, scoringVersion: 'v1-complementarity', bullPoolVersion: 'pool-1',
+        },
+      ]);
+    }
+    const action = path.match(/\/api\/recommendations\/rec-1(?:\/(review|confirm|discard))?$/);
+    if (action) {
+      const step = action[1];
+      if (step) {
+        if (recommendation['status'] !== (step === 'review' ? 'SCORED' : 'REVIEWED')) {
+          return reply({ message: 'wrong status' }, 409);
+        }
+        const body = route.request().postDataJSON() as { bullId?: string; reason?: string } | null;
+        recommendation['status'] = { review: 'REVIEWED', confirm: 'CONFIRMED', discard: 'DISCARDED' }[step];
+        recommendation['confirmedBullId'] = body?.bullId ?? null;
+        recommendation['discardReason'] = body?.reason ?? null;
+      }
+      return reply(recommendation);
+    }
+    if (path.endsWith('/api/bulls')) {
+      return reply(MATING.bulls);
+    }
+    if (path.endsWith('/api/bulls/usage-caps')) {
+      return reply(usageCaps);
+    }
+    const bull = path.match(/\/api\/bulls\/(bull-\d)(\/usage-caps)?$/);
+    if (bull && bull[2]) {
+      const { herdId, season, maxMatings } = route.request().postDataJSON() as { herdId: string; season: string; maxMatings: number };
+      const cap = { id: { bullId: bull[1], herdId, season }, maxMatings, currentAssignedCount: 0 };
+      usageCaps.push(cap);
+      return reply(cap);
+    }
+    if (bull) {
+      return reply(MATING.bulls.find((b) => b.id === bull[1]));
+    }
+    if (path.endsWith('/program-config') && path.includes('/herds/herd-1/') && method === 'GET') {
+      return reply({ herdId: 'herd-1', inbreedingThreshold: 0.0625, reliabilityFloor: 0.65, objectiveWeightOverrides: null, version: 3 });
+    }
+    const herdJobs = path.match(/\/api\/herd-optimization\/herds\/([^/]+)\/(jobs|mating-plans)$/);
+    if (herdJobs && herdJobs[2] === 'jobs' && method === 'POST') {
+      const job = { id: 'job-3', herdId: herdJobs[1], status: 'COMPLETE', startedAt: new Date().toISOString(), completedAt: new Date().toISOString(), errorMessage: null };
+      jobs.push(job);
+      return reply(job);
+    }
+    if (herdJobs && herdJobs[2] === 'jobs') {
+      return reply(jobs.filter((j) => j['herdId'] === herdJobs[1]));
+    }
+    if (herdJobs) {
+      return reply(
+        jobs.filter((j) => j['status'] === 'COMPLETE').map((j) => ({
+          id: `plan-${j['id']}`, herdId: 'herd-1', jobId: j['id'], generatedAt: '2026-12-29T15:00:04Z', aggregateFitScore: 85.54,
+          assignments: { 'cow-1': 'bull-1', 'cow-2': 'bull-2' },
+          details: { 'cow-1': candidate('bull-1', 89.87, 0.0313), 'cow-2': candidate('bull-2', 81.2, null), 'cow-3': { unassignedReason: MATING.notEligible } },
+        })),
+      );
+    }
+    const job = path.match(/\/api\/herd-optimization\/jobs\/([^/]+)$/);
+    if (job) {
+      return reply(jobs.find((j) => j['id'] === job[1]) ?? { message: 'not found' }, jobs.some((j) => j['id'] === job[1]) ? 200 : 404);
+    }
+    return false;
+  };
+
   // Farm users for the user-management screen; PUT .../herds updates them (HERD-4).
   const users: { id: string; email: string; role: string; status: string; herdAccess: string[]; lastLoginAt: string | null }[] = [
     { id: 'user-1', email: TEST_USER.email, role: 'FARM_ADMIN', status: 'ACTIVE', herdAccess: [], lastLoginAt: null },
@@ -180,6 +329,9 @@ export async function mockBackend(page: Page, options: MockBackendOptions = {}):
     }
 
     const path = new URL(request.url()).pathname;
+    if (await answerMating(route, path, request.method())) {
+      return;
+    }
     if (path.endsWith('/backoffice/users/provision')) {
       if (options.noInvitation) {
         await fulfillJson(route, { message: 'No pending invitation' }, 404);
@@ -241,7 +393,7 @@ export async function mockBackend(page: Page, options: MockBackendOptions = {}):
     }
     if (path.endsWith('/api/cows') && request.method() === 'GET') {
       const herdId = new URL(request.url()).searchParams.get('herdId');
-      await fulfillJson(route, herdId === 'herd-1' ? [{ id: 'cow-1' }, { id: 'cow-2' }] : []);
+      await fulfillJson(route, herdId === 'herd-1' ? MATING.cows : []);
       return;
     }
     if (path.endsWith('/api/cows/reference/whff-editions/current')) {

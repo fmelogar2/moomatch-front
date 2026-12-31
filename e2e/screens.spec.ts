@@ -1,8 +1,8 @@
-import { expect, test } from './support/fixtures';
+import { expect, mockBackend, signIn, test } from './support/fixtures';
 
 /**
- * Main interaction on each screen, against the services' in-app mock data (the backend is faked
- * as unavailable). Assertions stick to behavior and copy, not to the specific mock numbers.
+ * Main interaction on each screen, against the faked API of support/fixtures.ts, or the in-app mock
+ * data of the screens not wired to the backend yet.
  */
 
 test.describe('Dashboard', () => {
@@ -38,12 +38,13 @@ test.describe('Herd management', () => {
 
     await firstHerd.click();
 
-    await expect(page).toHaveURL(/\/herd-optimization\/setup$/);
+    await expect(page).toHaveURL(/\/herd-optimization\/setup\?herdId=herd-1$/);
+    await expect(page.getByLabel('Herd', { exact: true })).toHaveValue('herd-1');
   });
 
   test('shows herds from the API with their headcount', async ({ adminPage: page }) => {
     const mainHerd = page.locator('tbody tr', { hasText: 'Main Herd' });
-    await expect(mainHerd).toContainText('2');
+    await expect(mainHerd).toContainText('3');
     await expect(mainHerd).toContainText('Confinement');
     await expect(page.locator('tbody tr', { hasText: 'Old Herd' })).toContainText('Inactive');
   });
@@ -68,42 +69,89 @@ test.describe('Herd management', () => {
 });
 
 test.describe('Recommendations', () => {
-  test('history rows expand to show their detail', async ({ adminPage: page }) => {
-    await page.goto('/recommendations/history');
-    const firstRow = page.locator('tbody tr').first();
-    await expect(firstRow).toBeVisible();
+  test('requesting one for a cow opens her ranked bulls with the reasons', async ({ adminPage: page }) => {
+    await page.getByRole('link', { name: 'New Recommendation' }).click();
+    // The only active herd is preselected; the objective starts from the cow's own.
+    await page.getByLabel('Cow', { exact: true }).selectOption({ label: 'CO 1001' });
+    await expect(page.getByRole('radio', { name: /^Milk/ })).toBeChecked();
+    const sent = page.waitForRequest((r) => r.url().endsWith('/api/recommendations') && r.method() === 'POST');
+    await page.getByRole('button', { name: 'Show recommended bulls' }).click();
 
-    await firstRow.click();
+    expect((await sent).postDataJSON()).toEqual({ cowId: 'cow-1', objective: 'MILK' });
+    await expect(page).toHaveURL(/\/recommendations\/rec-1$/);
+    await expect(page.getByRole('heading', { name: 'Mating Recommendation: Cow CO 1001' })).toBeVisible();
+    await expect(page.getByText('Corrects: Udder Depth')).toBeVisible();
+    await expect(page.getByText('Watch: Rump Angle')).toBeVisible();
+    await expect(page.getByText('3.13%')).toBeVisible();
 
-    await expect(page.getByText(/Full audit trail for .* will appear here/)).toBeVisible();
+    await page.getByRole('button', { name: /SONA/ }).click();
+    await expect(page.getByText('Not calculated')).toBeVisible();
   });
 
-  test('confirming a recommended mating asks first, then returns to history', async ({
-    adminPage: page,
-  }) => {
-    await page.goto('/recommendations/cow-123');
-    await expect(page.getByRole('heading', { name: /Mating Recommendation/ })).toBeVisible();
-    await expect(page.getByText('Why this Bull')).toBeVisible();
+  test('a cow that cannot be bred gets the reason, not a recommendation', async ({ adminPage: page }) => {
+    await page.goto('/recommendations/new');
+    await page.getByLabel('Cow', { exact: true }).selectOption({ label: 'CO 1003' });
+    await page.getByRole('button', { name: 'Show recommended bulls' }).click();
 
+    await expect(page.getByRole('alert')).toContainText('she is pregnant');
+    await expect(page).toHaveURL(/\/recommendations\/new$/);
+  });
+
+  test('confirming saves the chosen bull after asking, and the history shows it', async ({ adminPage: page }) => {
+    await page.goto('/recommendations/rec-1');
+    await page.getByRole('button', { name: /SONA/ }).click();
     await page.getByRole('button', { name: 'Confirm Mating' }).click();
     const dialog = page.getByRole('dialog');
-    await expect(dialog).toBeVisible();
+    await expect(dialog).toContainText('Confirm SONA for cow CO 1001?');
     await dialog.getByRole('button', { name: 'Cancel' }).click();
-    await expect(page).toHaveURL(/\/recommendations\/cow-123$/);
+    await expect(page).toHaveURL(/\/recommendations\/rec-1$/);
 
     await page.getByRole('button', { name: 'Confirm Mating' }).click();
+    const sent = page.waitForRequest((r) => r.url().endsWith('/rec-1/confirm'));
     await page.getByRole('dialog').getByRole('button', { name: 'Confirm', exact: true }).click();
 
+    expect((await sent).postDataJSON()).toEqual({ bullId: 'bull-2' });
     await expect(page).toHaveURL(/\/recommendations\/history$/);
+    const row = page.getByRole('row', { name: /CO 1001/ });
+    await expect(row).toContainText('Confirmed');
+    await expect(row).toContainText('SONA');
+
+    await row.getByRole('link').click();
+    await expect(page.getByRole('heading', { name: /CO 1001/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Confirm Mating' })).toHaveCount(0);
   });
 
-  test('discarding a recommendation returns to history', async ({ adminPage: page }) => {
-    await page.goto('/recommendations/cow-123');
-
+  test('discarding needs a reason', async ({ adminPage: page }) => {
+    await page.goto('/recommendations/rec-1');
     await page.getByRole('button', { name: 'Discard', exact: true }).click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Discard', exact: true }).click();
+    const submit = page.getByRole('button', { name: 'Discard recommendation' });
+    await expect(submit).toBeDisabled();
+    await page.getByLabel('Why are you discarding this recommendation?').fill('Too tall');
+    await submit.click();
 
     await expect(page).toHaveURL(/\/recommendations\/history$/);
+    await expect(page.getByRole('row', { name: /CO 1001/ })).toContainText('Discarded');
+  });
+
+  test('history rows expand to show who, why and the versions; CSV downloads', async ({ adminPage: page }) => {
+    await page.goto('/recommendations/history');
+    await page.getByRole('row', { name: /CO 1002/ }).click();
+    await expect(page.getByText('None of the 12 bulls meets the conditions. Excluded: 9 by reliability, 3 by inbreeding.')).toBeVisible();
+    await expect(page.getByText('configuration 3 · scoring v1-complementarity · bulls pool-1')).toBeVisible();
+
+    const download = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Export CSV' }).click();
+    expect((await download).suggestedFilename()).toMatch(/\.csv$/);
+  });
+
+  test('a failing backend shows an error, never sample data', async ({ page, pageErrors: _ }) => {
+    await mockBackend(page, { matingDown: true });
+    await signIn(page);
+    for (const url of ['/recommendations/history', '/recommendations/rec-1', '/herd-optimization', '/herd-optimization/setup', '/herd-optimization/results/job-1']) {
+      await page.goto(url);
+      await expect(page.getByRole('alert'), url).toHaveText('The server could not complete this. Try again.');
+      await expect(page.locator('tbody tr'), url).toHaveCount(0);
+    }
   });
 });
 
@@ -128,26 +176,50 @@ test.describe('Mating outcomes', () => {
 });
 
 test.describe('Whole-herd optimization', () => {
-  test('landing lists recent jobs and opens their results', async ({ adminPage: page }) => {
+  test('landing lists the runs newest first and opens the plan with its reasons', async ({ adminPage: page }) => {
     await page.goto('/herd-optimization');
-    await expect(page.getByText('Recent Jobs')).toBeVisible();
+    const runs = page.locator('a[href^="/herd-optimization/results/"]');
+    await expect(runs).toHaveCount(2);
+    await expect(runs.nth(1)).toContainText('Failed');
+    await runs.first().click();
 
-    await page.locator('a[href^="/herd-optimization/results/"]').first().click();
-
-    await expect(page).toHaveURL(/\/herd-optimization\/results\/.+/);
-    await expect(page.getByText('Detailed Mating Assignments')).toBeVisible();
+    await expect(page).toHaveURL(/\/herd-optimization\/results\/job-1$/);
+    await expect(page.getByText('2 of 3')).toBeVisible();
+    const row = page.getByRole('row', { name: /CO 1001/ });
+    await expect(row).toContainText('JACO');
+    await row.getByRole('button', { name: 'Why' }).click();
+    await expect(page.getByText('Corrects: Udder Depth')).toBeVisible();
+    await expect(page.getByText('Cows without a bull (1)')).toBeVisible();
+    await expect(page.getByText(/she is pregnant/)).toBeVisible();
   });
 
-  test('setup → start produces a results page', async ({ adminPage: page }) => {
+  test('a failed run shows its error', async ({ adminPage: page }) => {
+    await page.goto('/herd-optimization/results/job-2');
+    await expect(page.getByText('The run failed')).toBeVisible();
+    await expect(page.getByText('boom')).toBeVisible();
+  });
+
+  test('setup saves the changed cap, starts the run and opens its plan', async ({ adminPage: page }) => {
     await page.goto('/herd-optimization');
     await page.getByRole('link', { name: /Configure/ }).click();
-    await expect(page).toHaveURL(/\/herd-optimization\/setup$/);
-    await expect(page.getByText('2. Bull Pool Selection')).toBeVisible();
-
+    await page.getByRole('button', { name: /^Fertility/ }).click();
+    await page.getByLabel('Max matings of JACO').fill('1');
+    const cap = page.waitForRequest((r) => r.url().endsWith('/bull-1/usage-caps') && r.method() === 'PUT');
+    const run = page.waitForRequest((r) => r.url().endsWith('/herds/herd-1/jobs') && r.method() === 'POST');
     await page.getByRole('button', { name: 'Start Optimization' }).click();
 
-    await expect(page).toHaveURL(/\/herd-optimization\/results\/.+/);
-    await expect(page.getByText('Optimization Engine Completed')).toBeVisible();
+    expect((await cap).postDataJSON()).toEqual({ herdId: 'herd-1', season: String(new Date().getFullYear()), maxMatings: 1 });
+    expect((await run).postDataJSON()).toEqual({ objective: 'FERTILITY' });
+    await expect(page).toHaveURL(/\/herd-optimization\/results\/job-3$/);
+    await expect(page.getByText('Plan finished')).toBeVisible();
+  });
+
+  test('a technician sees the caps but cannot change them', async ({ page, pageErrors: _ }) => {
+    await mockBackend(page, { role: 'BREEDER_TECHNICIAN' });
+    await signIn(page);
+    await page.goto('/herd-optimization/setup');
+    await expect(page.getByRole('row', { name: /JACO/ })).toContainText('No limit');
+    await expect(page.getByLabel('Max matings of JACO')).toHaveCount(0);
   });
 });
 

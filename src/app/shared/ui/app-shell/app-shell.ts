@@ -18,6 +18,7 @@ const NAV_ITEMS: NavItem[] = [
   { path: '/dashboard', labelKey: 'nav.dashboard', icon: 'dashboard' },
   { path: '/herds', labelKey: 'nav.herdManagement', icon: 'pets' },
   { path: '/cows/intake', labelKey: 'nav.cowIntake', icon: 'upload_file' },
+  { path: '/recommendations/new', labelKey: 'nav.newRecommendation', icon: 'recommend' },
   { path: '/recommendations/history', labelKey: 'nav.recommendationHistory', icon: 'history' },
   { path: '/mating-outcomes', labelKey: 'nav.matingOutcomes', icon: 'child_care' },
   { path: '/herd-optimization', labelKey: 'nav.wholeHerdOptimization', icon: 'hub' },

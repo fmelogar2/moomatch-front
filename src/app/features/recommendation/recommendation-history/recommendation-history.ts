@@ -1,54 +1,93 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { TranslocoModule } from '@jsverse/transloco';
-import { StatusPillComponent, StatusTone } from '../../../shared/ui/status-pill/status-pill';
-import { RecommendationHistoryRow, RecommendationHistoryService, RecommendationStatus } from './recommendation-history.service';
-
-const STATUS_TONE: Record<RecommendationStatus, StatusTone> = {
-  DRAFT: 'neutral',
-  SCORED: 'info',
-  REVIEWED: 'warning',
-  CONFIRMED: 'success',
-  DISCARDED: 'error',
-  NO_MATCH: 'error',
-  CLOSED: 'neutral',
-};
-
-const STATUS_LABEL_KEY: Record<RecommendationStatus, string> = {
-  DRAFT: 'recommendationHistory.status.draft',
-  SCORED: 'recommendationHistory.status.scored',
-  REVIEWED: 'recommendationHistory.status.pending',
-  CONFIRMED: 'recommendationHistory.status.confirmed',
-  DISCARDED: 'recommendationHistory.status.discarded',
-  NO_MATCH: 'recommendationHistory.status.noMatch',
-  CLOSED: 'recommendationHistory.status.closed',
-};
+import { RouterLink } from '@angular/router';
+import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
+import { downloadCsv } from '../../../shared/csv';
+import { ErrorMessagePipe, formatDateTime, translateReason } from '../../../shared/mating/mating-messages';
+import { StatusPillComponent } from '../../../shared/ui/status-pill/status-pill';
+import { STATUS_LABEL_KEY, STATUS_TONE } from '../recommendation-status';
+import { RecommendationHistoryRow, RecommendationService } from '../recommendation.service';
 
 /** recommendation_history_moomatch prototype (H-3). */
 @Component({
   selector: 'app-recommendation-history',
   standalone: true,
-  imports: [TranslocoModule, StatusPillComponent],
+  imports: [TranslocoModule, ErrorMessagePipe, RouterLink, StatusPillComponent],
   templateUrl: './recommendation-history.html',
 })
 export class RecommendationHistoryComponent implements OnInit {
-  private readonly service = inject(RecommendationHistoryService);
+  private readonly service = inject(RecommendationService);
+  private readonly transloco = inject(TranslocoService);
 
   readonly rows = signal<RecommendationHistoryRow[]>([]);
+  readonly loading = signal(true);
+  readonly error = signal<unknown>(null);
   readonly expandedId = signal<string | null>(null);
+  readonly statusTone = STATUS_TONE;
+  readonly statusLabelKey = STATUS_LABEL_KEY;
 
   ngOnInit(): void {
-    this.service.list().subscribe((rows) => this.rows.set(rows));
+    this.load();
+  }
+
+  load(): void {
+    this.loading.set(true);
+    this.error.set(null);
+    this.service.history().subscribe({
+      next: (rows) => {
+        this.rows.set(rows);
+        this.loading.set(false);
+      },
+      error: (err) => {
+        this.loading.set(false);
+        this.error.set(err);
+      },
+    });
   }
 
   toggle(row: RecommendationHistoryRow): void {
     this.expandedId.set(this.expandedId() === row.id ? null : row.id);
   }
 
-  toneFor(status: RecommendationStatus): StatusTone {
-    return STATUS_TONE[status];
+  date(iso: string): string {
+    return formatDateTime(iso, this.transloco.getActiveLang());
   }
 
-  labelKeyFor(status: RecommendationStatus): string {
-    return STATUS_LABEL_KEY[status];
+  reason(text: string): string {
+    return translateReason(this.transloco, text);
+  }
+
+  exportCsv(): void {
+    const t = (key: string) => this.transloco.translate(key);
+    const header = [
+      'recommendationHistory.cowId',
+      'mating.herd',
+      'recommendationHistory.date',
+      'recommendationHistory.objective',
+      'recommendationHistory.recBull',
+      'mating.registryId',
+      'mating.fitScore',
+      'recommendationHistory.status.label',
+      'recommendationHistory.requestedBy',
+      'recommendationHistory.confirmedBy',
+      'recommendationHistory.discardedBy',
+      'recommendationHistory.reason',
+    ].map(t);
+    downloadCsv('moomatch-recomendaciones.csv', [
+      header,
+      ...this.rows().map((r) => [
+        r.cowIdentifier,
+        r.herdName,
+        this.date(r.createdAt),
+        t(`mating.objective.${r.objective}.title`),
+        r.bullName,
+        r.bullRegistryId,
+        r.fitScore,
+        t(STATUS_LABEL_KEY[r.status]),
+        r.requestedBy,
+        r.confirmedBy,
+        r.discardedBy,
+        r.discardReason ?? (r.noMatchReason ? this.reason(r.noMatchReason) : null),
+      ]),
+    ]);
   }
 }

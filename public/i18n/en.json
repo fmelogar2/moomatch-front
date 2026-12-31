@@ -7,6 +7,7 @@
     "dashboard": "Dashboard",
     "herdManagement": "Herd Management",
     "cowIntake": "Cow Intake",
+    "newRecommendation": "New Recommendation",
     "recommendationHistory": "Recommendation History",
     "matingOutcomes": "Mating Outcomes",
     "wholeHerdOptimization": "Whole-Herd Optimization",
@@ -314,33 +315,139 @@
     "importValidTo": "Import {{count}} Valid Cows to {{herd}}",
     "herdRequired": "Choose the herd the cows will go to before importing."
   },
-  "recommendationAnalysis": {
-    "title": "Mating Recommendation: Cow {{cow}}",
-    "lactation": "Lactation {{n}}",
-    "dataDaysAgo": "Data from 2 days ago",
-    "discard": "Discard",
-    "confirmMating": "Confirm Mating",
-    "whyThisBull": "Why this Bull",
-    "reason": {
-      "rumpAngle": {
-        "title": "Corrects Low Rump Angle",
-        "body": "This cow shows a high pins tendency. This bull strongly transmits optimal sloped rump traits."
+  "mating": {
+    "herd": "Herd",
+    "cow": "Cow",
+    "bull": "Bull",
+    "registryId": "Registry ID",
+    "fitScore": "Fit Score",
+    "ptaMilk": "PTA Milk",
+    "reliability": "Reliability",
+    "select": "Select…",
+    "retry": "Retry",
+    "notCalculated": "Not calculated",
+    "noActiveHerds": "You have no active herds. Create or reactivate one in Herd Management.",
+    "noCows": "This herd has no cows yet.",
+    "objective": {
+      "TPI": {
+        "title": "TPI",
+        "desc": "Half the weight is the bull's national index; the rest is udder, legs and conformation."
       },
-      "milkYield": {
-        "title": "Improves Milk Yield",
-        "body": "Compensates for the cow's slightly below-herd-average production potential."
+      "MILK": {
+        "title": "Milk",
+        "desc": "Milk, fat and protein, with body capacity."
       },
-      "health": {
-        "title": "Maintains Strong Health Traits",
-        "body": "Ensures longevity and mastitis resistance remain in the top quartile."
+      "FERTILITY": {
+        "title": "Fertility",
+        "desc": "Daughter fertility, body condition and rump."
+      },
+      "HEALTH": {
+        "title": "Health",
+        "desc": "Somatic cells, productive life, legs and udder."
+      },
+      "SHOW": {
+        "title": "Show",
+        "desc": "Conformation only, on the scorecard of the country chosen for the herd."
       }
     },
+    "trait": {
+      "INDEX": "National index",
+      "MILK": "Milk",
+      "FAT": "Fat",
+      "PROTEIN": "Protein",
+      "SCS": "Somatic cells",
+      "DPR": "Daughter fertility",
+      "PL": "Productive life",
+      "RUMP_WIDTH": "Rump Width",
+      "CENTRAL_LIGAMENT": "Central Ligament",
+      "FRONT_TEAT_POSITION": "Front Teat Position",
+      "REAR_TEAT_POSITION": "Rear Teat Position",
+      "UDDER_BALANCE": "Udder Balance"
+    },
+    "explanation": {
+      "corrects": "Corrects: {{trait}}",
+      "improves": "Improves: {{trait}}",
+      "watch": "Watch: {{trait}}",
+      "none": "No detail for this bull.",
+      "bullTrait": "The bull transmits {{z}} standard deviations for this trait.",
+      "bullMerit": "The bull is {{z}} standard deviations from the average of the bulls he is compared with.",
+      "cowTrait": {
+        "unknown": "The cow has no score: the breed average is assumed.",
+        "weaker": "The cow is farther from the ideal than the breed average.",
+        "stronger": "The cow is closer to the ideal than the breed average.",
+        "average": "The cow is close to the breed average."
+      },
+      "cowMerit": {
+        "weaker": "The cow is weaker than the breed average.",
+        "stronger": "The cow is better than the breed average.",
+        "average": "The cow is close to the breed average."
+      }
+    },
+    "reproStatus": {
+      "OPEN": "open",
+      "FRESH": "fresh",
+      "BRED": "bred",
+      "PREGNANT": "pregnant",
+      "DRY": "dry"
+    },
+    "reason": {
+      "notEligible": "This cow cannot be bred now: she is {{status}}. Only open or fresh cows get recommendations.",
+      "usedUp": "The bulls that suit this cow have reached their mating limit or run out of straws.",
+      "herdInactive": "The herd is inactive. Reactivate it to continue.",
+      "emptyPool": "No bulls are loaded in the system.",
+      "noEligibleBulls": "None of the {{total}} bulls meets the conditions. Excluded: {{excluded}}."
+    },
+    "constraint": {
+      "RELIABILITY": "{{count}} by reliability",
+      "INBREEDING": "{{count}} by inbreeding",
+      "PURITY": "{{count}} by breed purity",
+      "AVAILABILITY": "{{count}} out of straws",
+      "USAGE_CAP": "{{count}} by usage limit"
+    },
+    "error": {
+      "network": "The server could not be reached.",
+      "forbidden": "Your user is not allowed to do this.",
+      "notFound": "Not found, or you have no access to it.",
+      "conflict": "Someone changed this record. Load it again.",
+      "scoringDown": "The scoring service is not available. Try again in a moment.",
+      "server": "The server could not complete this. Try again."
+    }
+  },
+  "recommendationRequest": {
+    "subtitle": "Pick a cow and an objective to see the bulls that suit her best.",
+    "request": "Show recommended bulls",
+    "requesting": "Scoring…"
+  },
+  "recommendationAnalysis": {
+    "title": "Mating Recommendation: Cow {{cow}}",
+    "discard": "Discard",
+    "confirmMating": "Confirm Mating",
+    "confirm": "Confirm",
+    "confirmQuestion": "Confirm {{bull}} for cow {{cow}}?",
+    "discardReason": "Why are you discarding this recommendation?",
+    "discardRecommendation": "Discard recommendation",
+    "discardedBecause": "Discarded: {{reason}}",
+    "confirmedBullUnknown": "This recommendation was confirmed before the chosen bull was recorded.",
+    "noMatch": "No bull meets the conditions",
+    "candidates": "Recommended bulls",
+    "whyThisBull": "Why this Bull",
     "riskAnalysis": "Mating Risk Analysis",
     "expectedInbreeding": "Expected Inbreeding",
-    "target": "Target < {{pct}}%",
-    "genomicReliability": "Genomic Reliability",
-    "reliabilityExplainer": "Prediction confidence is extremely strong based on extensive genomic testing and progeny data for this sire.",
-    "crossCountryCaveat": "This comparison uses a MACE-converted or percentile-approximated value — cross-country confidence is reduced.",
+    "inbreedingUnknown": "The cow's or the bull's pedigree is missing, so it cannot be calculated.",
+    "maximum": "Herd maximum: {{pct}}",
+    "genomicReliability": "Bull reliability",
+    "tier": {
+      "PROVEN": "Proven bull: he reaches the reliability this herd asks for.",
+      "YOUNG_GENOMIC": "Young genomic bull: his evaluation may change as he gets more daughters.",
+      "EXCLUDED": "Reliability below the herd's minimum."
+    },
+    "dataCoverage": "Data available",
+    "dataCoverageHelp": "Share of the objective for which this bull has data. With low coverage the Fit Score says less.",
+    "comparison": {
+      "NATIVE": "Compared on his national evaluation.",
+      "MACE_CONVERTED": "Compared on Interbull (MACE) converted values; cross-country confidence is lower.",
+      "PERCENTILE_APPROX": "Compared by his percentile in his own country; this is an approximation and confidence is lower."
+    },
     "environmentCaveat": "This bull's proof is confinement-derived; your herd is pasture-based, so results may vary."
   },
   "recommendationHistory": {
@@ -361,7 +468,17 @@
       "closed": "Closed"
     },
     "user": "User",
-    "detailPlaceholder": "Full audit trail for {{id}} will appear here once the detail view is wired up."
+    "requestNew": "New recommendation",
+    "empty": "No recommendations yet. Request the first one with \"New recommendation\".",
+    "open": "Open the recommendation for cow {{cow}}",
+    "requestedBy": "Requested by",
+    "reviewedBy": "Reviewed by",
+    "confirmedBy": "Confirmed by",
+    "discardedBy": "Discarded by",
+    "reason": "Reason",
+    "versions": "Versions",
+    "versionsValue": "configuration {{config}} · scoring {{scoring}} · bulls {{pool}}",
+    "correlationId": "Tracking ID"
   },
   "matingOutcomes": {
     "subtitle": "Record birth details and validate genetic predictions for confirmed matings that have reached gestation maturity.",
@@ -450,60 +567,54 @@
     "herdSaveError": "The herds could not be saved. Check that they belong to this farm."
   },
   "herdOptimizationSetup": {
-    "subtitle": "Configure parameters for the batch mating run. Set constraints to ensure genetic diversity and meet inventory targets.",
-    "step1": "1. Breeding Objective",
-    "objective": {
-      "TPI": {
-        "title": "TPI Focus",
-        "desc": "Maximize Total Performance Index. Prioritizes production and functional type."
-      },
-      "FERTILITY": {
-        "title": "Fertility Plus",
-        "desc": "Heavily weights Daughter Pregnancy Rate and Calving Ease."
-      },
-      "CUSTOM": {
-        "title": "Custom Index",
-        "desc": "Use farm-specific weighted trait multipliers defined in settings."
-      }
-    },
-    "step2": "2. Bull Pool Selection",
-    "activeInventory": "Active Inventory Sires",
-    "siresAvailable": "{{count}} Sires currently available in semen tank.",
-    "editPool": "Edit Pool",
-    "sireId": "Sire ID",
+    "subtitle": "Pick the herd and the objective. The plan gives each cow a bull without exceeding straws or usage limits.",
+    "step1": "1. Herd and Objective",
+    "step2": "2. Bulls and Usage Limits",
+    "capsHelp": "Enter a maximum number of matings to limit a bull in this herd. Changes are saved when you start and also apply to single-cow recommendations.",
+    "capsReadOnly": "Only a farm admin can change the limits.",
+    "emptyPool": "No bulls are loaded in the system.",
+    "search": "Search bull by name, registry ID or NAAB code",
     "maxMatings": "Max Matings",
+    "maxMatingsOf": "Max matings of {{bull}}",
+    "noLimit": "No limit",
+    "used": "{{count}} already used",
     "inventoryStraws": "Inventory (Straws)",
-    "step3": "3. Inbreeding Constraints",
-    "maxInbreeding": "Max Expected Inbreeding %:",
+    "notRecorded": "Not recorded",
+    "showing": "Showing {{shown}} of {{total}} bulls.",
     "summary": "Configuration Summary",
-    "eligibleFemales": "Eligible Females:",
-    "siresInPool": "Sires in Pool:",
-    "totalStraws": "Total Straws Available:",
-    "estComputeTime": "Est. Compute Time:",
-    "replaceWarning": "Running this optimization will replace any unsaved drafts for the current breeding window.",
-    "start": "Start Optimization"
+    "cows": "Cows in the herd",
+    "siresInPool": "Available bulls",
+    "totalStraws": "Recorded straws",
+    "maxInbreeding": "Max inbreeding",
+    "info": "Pregnant, bred and dry cows are left out of the plan. Each run creates a new plan; earlier ones are kept.",
+    "running": "Working out the plan. A large herd can take several minutes; keep this screen open.",
+    "start": "Start Optimization",
+    "starting": "Working…"
   },
   "herdOptimizationResults": {
     "title": "Optimization Results",
-    "subtitle": "Review the generated mating plan for the current cycle.",
+    "subtitle": "The bull proposed for each cow of the herd.",
+    "allRuns": "See all runs",
     "exportPlan": "Export Plan",
-    "confirmAll": "Confirm All Matings",
-    "engineCompleted": "Optimization Engine Completed",
-    "processedSummary": "Processed 450 active females against 120 sire candidates in 14.2s.",
-    "totalCows": "Total Cows Assigned",
-    "ofEligible": "{{percent}}% of eligible herd",
+    "job": {
+      "QUEUED": "Queued",
+      "RUNNING": "Working out the plan…",
+      "COMPLETE": "Plan finished",
+      "FAILED": "The run failed"
+    },
+    "noPlan": "This run left no plan.",
+    "totalCows": "Cows with a bull assigned",
+    "ofTotal": "{{assigned}} of {{total}}",
     "avgInbreeding": "Avg Expected Inbreeding",
-    "vsPrevious": "{{delta}}% vs previous generation",
+    "withoutInbreeding": "{{count}} matings not calculated because pedigree is missing.",
     "avgFitScore": "Avg Fit Score",
-    "improvement": "+{{delta}} pts improvement",
     "detailedAssignments": "Detailed Mating Assignments",
-    "cowId": "Cow ID",
-    "lactation": "Lactation",
+    "noneAssigned": "No cow was assigned a bull.",
     "assignedBull": "Assigned Bull",
-    "sireId": "Sire ID",
     "expInbreeding": "Exp. Inbreeding",
-    "fitScore": "Fit Score",
-    "review": "Review"
+    "why": "Why",
+    "unassigned": "Cows without a bull ({{count}})",
+    "unassignedReason": "Reason without bull"
   },
   "herdOptimizationLanding": {
     "subtitle": "Run batch mating optimization across a whole herd, or review recent runs.",
@@ -517,9 +628,7 @@
       "RUNNING": "Running",
       "COMPLETE": "Complete",
       "FAILED": "Failed"
-    },
-    "daysAgo": "3 days ago",
-    "monthAgo": "1 month ago"
+    }
   },
   "platformAdmin": {
     "subtitle": "Every registered user across all farms, and when they last came in.",

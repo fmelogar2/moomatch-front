@@ -7,6 +7,7 @@
     "dashboard": "Panel Principal",
     "herdManagement": "Gestión de Rebaños",
     "cowIntake": "Ingesta de Vacas",
+    "newRecommendation": "Nueva Recomendación",
     "recommendationHistory": "Historial de Recomendaciones",
     "matingOutcomes": "Resultados de Cruzamiento",
     "wholeHerdOptimization": "Optimización de Rebaño Completo",
@@ -314,33 +315,139 @@
     "importValidTo": "Importar {{count}} vacas válidas a {{herd}}",
     "herdRequired": "Elige el rebaño al que van las vacas antes de importar."
   },
-  "recommendationAnalysis": {
-    "title": "Recomendación de Cruzamiento: Vaca {{cow}}",
-    "lactation": "Lactancia {{n}}",
-    "dataDaysAgo": "Datos de hace 2 días",
-    "discard": "Descartar",
-    "confirmMating": "Confirmar Cruzamiento",
-    "whyThisBull": "Por Qué Este Toro",
-    "reason": {
-      "rumpAngle": {
-        "title": "Corrige Ángulo de Grupa Bajo",
-        "body": "Esta vaca muestra una tendencia a caderas altas. Este toro transmite fuertemente rasgos óptimos de grupa inclinada."
+  "mating": {
+    "herd": "Rebaño",
+    "cow": "Vaca",
+    "bull": "Toro",
+    "registryId": "Registro",
+    "fitScore": "Fit Score",
+    "ptaMilk": "PTA Leche",
+    "reliability": "Confiabilidad",
+    "select": "Selecciona…",
+    "retry": "Reintentar",
+    "notCalculated": "Sin calcular",
+    "noActiveHerds": "No tienes rebaños activos. Crea o reactiva uno en Gestión de Rebaños.",
+    "noCows": "Este rebaño aún no tiene vacas.",
+    "objective": {
+      "TPI": {
+        "title": "TPI",
+        "desc": "La mitad del peso es el índice nacional del toro; el resto, ubre, patas y conformación."
       },
-      "milkYield": {
-        "title": "Mejora la Producción de Leche",
-        "body": "Compensa el potencial de producción de la vaca, ligeramente por debajo del promedio del rebaño."
+      "MILK": {
+        "title": "Leche",
+        "desc": "Leche, grasa y proteína, con capacidad corporal."
       },
-      "health": {
-        "title": "Mantiene Rasgos de Salud Fuertes",
-        "body": "Asegura que la longevidad y la resistencia a la mastitis se mantengan en el cuartil superior."
+      "FERTILITY": {
+        "title": "Fertilidad",
+        "desc": "Fertilidad de las hijas, condición corporal y grupa."
+      },
+      "HEALTH": {
+        "title": "Salud",
+        "desc": "Células somáticas, vida productiva, patas y ubre."
+      },
+      "SHOW": {
+        "title": "Exposición",
+        "desc": "Solo conformación, con la tabla de calificación del país elegido para el rebaño."
       }
     },
+    "trait": {
+      "INDEX": "Índice nacional",
+      "MILK": "Leche",
+      "FAT": "Grasa",
+      "PROTEIN": "Proteína",
+      "SCS": "Células somáticas",
+      "DPR": "Fertilidad de las hijas",
+      "PL": "Vida productiva",
+      "RUMP_WIDTH": "Ancho de grupa",
+      "CENTRAL_LIGAMENT": "Ligamento central",
+      "FRONT_TEAT_POSITION": "Posición de pezones delanteros",
+      "REAR_TEAT_POSITION": "Posición de pezones traseros",
+      "UDDER_BALANCE": "Balance de ubre"
+    },
+    "explanation": {
+      "corrects": "Corrige: {{trait}}",
+      "improves": "Mejora: {{trait}}",
+      "watch": "A vigilar: {{trait}}",
+      "none": "No hay detalle para este toro.",
+      "bullTrait": "El toro transmite {{z}} desviaciones estándar en este rasgo.",
+      "bullMerit": "El toro está a {{z}} desviaciones estándar del promedio de los toros con los que se compara.",
+      "cowTrait": {
+        "unknown": "La vaca no tiene dato: se asume el promedio de la raza.",
+        "weaker": "La vaca está más lejos del ideal que el promedio de la raza.",
+        "stronger": "La vaca está más cerca del ideal que el promedio de la raza.",
+        "average": "La vaca está cerca del promedio de la raza."
+      },
+      "cowMerit": {
+        "weaker": "La vaca está más débil que el promedio de la raza.",
+        "stronger": "La vaca está mejor que el promedio de la raza.",
+        "average": "La vaca está cerca del promedio de la raza."
+      }
+    },
+    "reproStatus": {
+      "OPEN": "vacía",
+      "FRESH": "recién parida",
+      "BRED": "servida",
+      "PREGNANT": "preñada",
+      "DRY": "seca"
+    },
+    "reason": {
+      "notEligible": "La vaca no se puede cruzar ahora: está {{status}}. Solo se recomienda para vacas vacías o recién paridas.",
+      "usedUp": "Los toros adecuados para esta vaca ya llegaron a su límite de cruzamientos o de pajillas.",
+      "herdInactive": "El rebaño está inactivo. Reactívalo para poder continuar.",
+      "emptyPool": "No hay toros cargados en el sistema.",
+      "noEligibleBulls": "Ninguno de los {{total}} toros cumple las condiciones. Excluidos: {{excluded}}."
+    },
+    "constraint": {
+      "RELIABILITY": "{{count}} por confiabilidad",
+      "INBREEDING": "{{count}} por consanguinidad",
+      "PURITY": "{{count}} por pureza racial",
+      "AVAILABILITY": "{{count}} sin pajillas",
+      "USAGE_CAP": "{{count}} por límite de uso"
+    },
+    "error": {
+      "network": "No se pudo contactar al servidor.",
+      "forbidden": "Tu usuario no tiene permiso para hacer esto.",
+      "notFound": "No se encontró, o no tienes acceso.",
+      "conflict": "Alguien cambió este registro. Vuelve a cargarlo.",
+      "scoringDown": "El servicio de puntuación no está disponible. Intenta de nuevo en un momento.",
+      "server": "El servidor no pudo completar la operación. Intenta de nuevo."
+    }
+  },
+  "recommendationRequest": {
+    "subtitle": "Elige una vaca y un objetivo para ver los toros que mejor le convienen.",
+    "request": "Ver toros recomendados",
+    "requesting": "Calculando…"
+  },
+  "recommendationAnalysis": {
+    "title": "Recomendación de Cruzamiento: Vaca {{cow}}",
+    "discard": "Descartar",
+    "confirmMating": "Confirmar Cruzamiento",
+    "confirm": "Confirmar",
+    "confirmQuestion": "¿Confirmar a {{bull}} para la vaca {{cow}}?",
+    "discardReason": "¿Por qué descartas esta recomendación?",
+    "discardRecommendation": "Descartar recomendación",
+    "discardedBecause": "Descartada: {{reason}}",
+    "confirmedBullUnknown": "Esta recomendación se confirmó antes de que se registrara el toro elegido.",
+    "noMatch": "Ningún toro cumple las condiciones",
+    "candidates": "Toros recomendados",
+    "whyThisBull": "Por Qué Este Toro",
     "riskAnalysis": "Análisis de Riesgo del Cruzamiento",
     "expectedInbreeding": "Consanguinidad Esperada",
-    "target": "Objetivo < {{pct}}%",
-    "genomicReliability": "Confiabilidad Genómica",
-    "reliabilityExplainer": "La confianza de la predicción es extremadamente alta, basada en pruebas genómicas extensas y datos de progenie de este semental.",
-    "crossCountryCaveat": "Esta comparación usa un valor convertido por MACE o aproximado por percentil — la confianza entre países es menor.",
+    "inbreedingUnknown": "Falta la genealogía de la vaca o del toro para calcularla.",
+    "maximum": "Máximo del rebaño: {{pct}}",
+    "genomicReliability": "Confiabilidad del toro",
+    "tier": {
+      "PROVEN": "Toro probado: alcanza la confiabilidad que pide el rebaño.",
+      "YOUNG_GENOMIC": "Toro joven genómico: su evaluación puede cambiar cuando tenga más hijas.",
+      "EXCLUDED": "Confiabilidad por debajo del mínimo del rebaño."
+    },
+    "dataCoverage": "Datos disponibles",
+    "dataCoverageHelp": "Parte del objetivo para la que este toro tiene datos. Con poca cobertura, el Fit Score dice menos.",
+    "comparison": {
+      "NATIVE": "Comparado con su evaluación nacional.",
+      "MACE_CONVERTED": "Comparado con valores convertidos por Interbull (MACE); la confianza entre países es menor.",
+      "PERCENTILE_APPROX": "Comparado por su percentil en su propio país; es una aproximación y la confianza es menor."
+    },
     "environmentCaveat": "La prueba de este toro proviene de confinamiento; tu rebaño es a pastoreo, por lo que los resultados pueden variar."
   },
   "recommendationHistory": {
@@ -361,7 +468,17 @@
       "closed": "Cerrada"
     },
     "user": "Usuario",
-    "detailPlaceholder": "El rastro de auditoría completo de {{id}} aparecerá aquí una vez que la vista de detalle esté conectada."
+    "requestNew": "Nueva recomendación",
+    "empty": "Aún no hay recomendaciones. Pide la primera con \"Nueva recomendación\".",
+    "open": "Abrir la recomendación de la vaca {{cow}}",
+    "requestedBy": "Pedida por",
+    "reviewedBy": "Revisada por",
+    "confirmedBy": "Confirmada por",
+    "discardedBy": "Descartada por",
+    "reason": "Motivo",
+    "versions": "Versiones",
+    "versionsValue": "configuración {{config}} · puntuación {{scoring}} · toros {{pool}}",
+    "correlationId": "ID de seguimiento"
   },
   "matingOutcomes": {
     "subtitle": "Registra los detalles del nacimiento y valida las predicciones genéticas para los cruzamientos confirmados que ya alcanzaron la madurez gestacional.",
@@ -450,60 +567,54 @@
     "herdSaveError": "No se pudieron guardar los rebaños. Verifica que sean de esta granja."
   },
   "herdOptimizationSetup": {
-    "subtitle": "Configura los parámetros para la corrida de cruzamiento por lotes. Establece restricciones para asegurar la diversidad genética y cumplir los objetivos de inventario.",
-    "step1": "1. Objetivo de Cruzamiento",
-    "objective": {
-      "TPI": {
-        "title": "Enfoque TPI",
-        "desc": "Maximiza el Índice de Desempeño Total. Prioriza la producción y el tipo funcional."
-      },
-      "FERTILITY": {
-        "title": "Fertilidad Plus",
-        "desc": "Pondera fuertemente la Tasa de Preñez de Hijas y la Facilidad de Parto."
-      },
-      "CUSTOM": {
-        "title": "Índice Personalizado",
-        "desc": "Usa los multiplicadores de peso de rasgos específicos de la granja definidos en la configuración."
-      }
-    },
-    "step2": "2. Selección del Pool de Toros",
-    "activeInventory": "Sementales en Inventario Activo",
-    "siresAvailable": "{{count}} sementales actualmente disponibles en el tanque de semen.",
-    "editPool": "Editar Pool",
-    "sireId": "ID de Semental",
+    "subtitle": "Elige el rebaño y el objetivo. El plan asigna un toro a cada vaca sin pasar las pajillas ni los límites de uso.",
+    "step1": "1. Rebaño y Objetivo",
+    "step2": "2. Toros y Límites de Uso",
+    "capsHelp": "Escribe un máximo de cruzamientos para limitar un toro en este rebaño. Los cambios se guardan al iniciar y también valen para las recomendaciones por vaca.",
+    "capsReadOnly": "Solo un administrador de la granja puede cambiar los límites.",
+    "emptyPool": "No hay toros cargados en el sistema.",
+    "search": "Buscar toro por nombre, registro o código NAAB",
     "maxMatings": "Cruzamientos Máximos",
+    "maxMatingsOf": "Cruzamientos máximos de {{bull}}",
+    "noLimit": "Sin límite",
+    "used": "{{count}} ya usados",
     "inventoryStraws": "Inventario (Pajillas)",
-    "step3": "3. Restricciones de Consanguinidad",
-    "maxInbreeding": "% Máximo de Consanguinidad Esperada:",
+    "notRecorded": "Sin registrar",
+    "showing": "Mostrando {{shown}} de {{total}} toros.",
     "summary": "Resumen de Configuración",
-    "eligibleFemales": "Hembras Elegibles:",
-    "siresInPool": "Sementales en el Pool:",
-    "totalStraws": "Total de Pajillas Disponibles:",
-    "estComputeTime": "Tiempo de Cómputo Estimado:",
-    "replaceWarning": "Ejecutar esta optimización reemplazará cualquier borrador sin guardar de la ventana de cruzamiento actual.",
-    "start": "Iniciar Optimización"
+    "cows": "Vacas en el rebaño",
+    "siresInPool": "Toros disponibles",
+    "totalStraws": "Pajillas registradas",
+    "maxInbreeding": "Consanguinidad máxima",
+    "info": "Las vacas preñadas, servidas o secas quedan fuera del plan. Cada corrida crea un plan nuevo; los anteriores se conservan.",
+    "running": "Calculando el plan. En un rebaño grande puede tardar varios minutos; no cierres esta pantalla.",
+    "start": "Iniciar Optimización",
+    "starting": "Calculando…"
   },
   "herdOptimizationResults": {
     "title": "Resultados de la Optimización",
-    "subtitle": "Revisa el plan de cruzamiento generado para el ciclo actual.",
+    "subtitle": "El toro propuesto para cada vaca del rebaño.",
+    "allRuns": "Ver todas las corridas",
     "exportPlan": "Exportar Plan",
-    "confirmAll": "Confirmar Todos los Cruzamientos",
-    "engineCompleted": "Motor de Optimización Completado",
-    "processedSummary": "Se procesaron 450 hembras activas contra 120 sementales candidatos en 14.2s.",
-    "totalCows": "Total de Vacas Asignadas",
-    "ofEligible": "{{percent}}% del rebaño elegible",
+    "job": {
+      "QUEUED": "En cola",
+      "RUNNING": "Calculando el plan…",
+      "COMPLETE": "Plan terminado",
+      "FAILED": "La corrida falló"
+    },
+    "noPlan": "Esta corrida no dejó ningún plan.",
+    "totalCows": "Vacas con toro asignado",
+    "ofTotal": "{{assigned}} de {{total}}",
     "avgInbreeding": "Consanguinidad Esperada Promedio",
-    "vsPrevious": "{{delta}}% vs. la generación anterior",
+    "withoutInbreeding": "{{count}} cruzamientos sin calcular por falta de genealogía.",
     "avgFitScore": "Fit Score Promedio",
-    "improvement": "+{{delta}} pts de mejora",
     "detailedAssignments": "Asignaciones Detalladas de Cruzamiento",
-    "cowId": "ID de Vaca",
-    "lactation": "Lactancia",
+    "noneAssigned": "Ninguna vaca quedó con toro asignado.",
     "assignedBull": "Toro Asignado",
-    "sireId": "ID de Semental",
     "expInbreeding": "Consang. Esperada",
-    "fitScore": "Fit Score",
-    "review": "Revisar"
+    "why": "Por qué",
+    "unassigned": "Vacas sin toro ({{count}})",
+    "unassignedReason": "Motivo sin toro"
   },
   "herdOptimizationLanding": {
     "subtitle": "Ejecuta la optimización de cruzamiento por lotes en todo un rebaño, o revisa las corridas recientes.",
@@ -517,9 +628,7 @@
       "RUNNING": "Ejecutando",
       "COMPLETE": "Completo",
       "FAILED": "Fallido"
-    },
-    "daysAgo": "Hace 3 días",
-    "monthAgo": "Hace 1 mes"
+    }
   },
   "platformAdmin": {
     "subtitle": "Todos los usuarios registrados en todas las fincas, y cuándo entraron por última vez.",

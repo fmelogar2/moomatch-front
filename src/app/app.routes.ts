@@ -35,7 +35,12 @@ export const routes: Routes = [
           import('./features/recommendation/recommendation-history/recommendation-history').then((m) => m.RecommendationHistoryComponent),
       },
       {
-        path: 'recommendations/:cowId',
+        path: 'recommendations/new',
+        loadComponent: () =>
+          import('./features/recommendation/recommendation-request/recommendation-request').then((m) => m.RecommendationRequestComponent),
+      },
+      {
+        path: 'recommendations/:recommendationId',
         loadComponent: () =>
           import('./features/recommendation/recommendation-analysis/recommendation-analysis').then((m) => m.RecommendationAnalysisComponent),
       },

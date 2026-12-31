@@ -97,9 +97,9 @@ export class HerdListComponent implements OnInit {
       });
   }
 
-  openHerd(_herd: HerdListItem): void {
+  openHerd(herd: HerdListItem): void {
     // No single-herd detail screen in this phase's scope; whole-herd optimization is the closest
     // downstream action available today.
-    this.router.navigateByUrl('/herd-optimization/setup');
+    this.router.navigate(['/herd-optimization/setup'], { queryParams: { herdId: herd.id } });
   }
 }

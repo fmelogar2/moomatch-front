@@ -5,6 +5,7 @@ const SCREENS = [
   { nav: 'Dashboard', url: /\/dashboard$/, heading: 'Dashboard' },
   { nav: 'Herd Management', url: /\/herds$/, heading: 'Herd Management' },
   { nav: 'Cow Intake', url: /\/cows\/intake$/, heading: 'Manual Cow Intake' },
+  { nav: 'New Recommendation', url: /\/recommendations\/new$/, heading: 'New Recommendation' },
   {
     nav: 'Recommendation History',
     url: /\/recommendations\/history$/,

@@ -28,8 +28,14 @@ export class TraitSliderComponent implements ControlValueAccessor {
   @Input({ required: true }) lowLabel = '';
   @Input({ required: true }) midLabel = '';
   @Input({ required: true }) highLabel = '';
-  /** Optional "sweet spot" range for the selected breeding objective, e.g. [4, 6]. */
+  /** Breed ideal band, e.g. [6, 7]. */
   @Input() sweetSpot: [number, number] | null = null;
+  /** Breed average, drawn as a thin mark on the track. */
+  @Input() breedAverage: number | null = null;
+  /** Short text next to the value, e.g. "Ideal 7 · breed avg 6.9". */
+  @Input() idealCaption = '';
+  /** Where the ideal and the average come from; shown on hover. */
+  @Input() idealSource = '';
   @Input() disabled = false;
 
   value = 5;
@@ -47,6 +53,12 @@ export class TraitSliderComponent implements ControlValueAccessor {
     const [from, to] = this.sweetSpot;
     const pct = (n: number) => ((n - this.min) / (this.max - this.min)) * 100;
     return { left: `${pct(from)}%`, width: `${pct(to) - pct(from)}%` };
+  }
+
+  get averageLeft(): string | null {
+    if (this.breedAverage === null) return null;
+    const clamped = Math.min(this.max, Math.max(this.min, this.breedAverage));
+    return `${((clamped - this.min) / (this.max - this.min)) * 100}%`;
   }
 
   handleInput(raw: string): void {

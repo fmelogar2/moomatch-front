@@ -1,7 +1,8 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, map, of } from 'rxjs';
+import { Observable, catchError, map, of } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { TraitStandard } from './trait-ideal';
 
 /** TraitDefinition (docs/moomatch-HLD.md) — canonical WHFF 1–9 scale, seeded in V2__seed_reference_data.sql. */
 export type TraitCategory = 'FRAME' | 'DAIRY_STRENGTH' | 'FEET_LEGS' | 'UDDER' | 'BODY_CONDITION';
@@ -120,6 +121,16 @@ export class CowIntakeService {
   /** GET /api/reference/trait-definitions (mock; seeded from V2__seed_reference_data.sql). */
   getTraitDefinitions(): Observable<TraitDefinition[]> {
     return of(TRAIT_DEFINITIONS);
+  }
+
+  /** Breed ideal and average per trait, from the WHFF edition scoring uses. Empty if unavailable. */
+  getTraitStandards(): Observable<TraitStandard[]> {
+    return this.http
+      .get<{ traits?: TraitStandard[] }>(`${environment.apiBaseUrl}/cows/reference/whff-editions/current`)
+      .pipe(
+        map((edition) => edition.traits ?? []),
+        catchError(() => of([])),
+      );
   }
 
   /**

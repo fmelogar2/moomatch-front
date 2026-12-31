@@ -244,6 +244,21 @@ export async function mockBackend(page: Page, options: MockBackendOptions = {}):
       await fulfillJson(route, herdId === 'herd-1' ? [{ id: 'cow-1' }, { id: 'cow-2' }] : []);
       return;
     }
+    if (path.endsWith('/api/cows/reference/whff-editions/current')) {
+      const t = (traitCode: string, idealMin: number, idealMax: number, populationMean: number) => ({
+        traitCode,
+        idealMin,
+        idealMax,
+        populationMean,
+        idealSource: 'Brazilian Holsteins longevity study',
+        meanSource: 'Lactanet April 2026',
+      });
+      await fulfillJson(route, {
+        editionYear: 2026,
+        traits: [t('STATURE', 7, 7, 6.92), t('RUMP_ANGLE', 5, 7, 4.57), t('RIB_STRUCTURE', 9, 9, 6.4)],
+      });
+      return;
+    }
     if (path.endsWith('/api/cows/manual') && request.method() === 'POST') {
       const body = request.postDataJSON() as { cow: { identifier: string } };
       if (body.cow.identifier === 'DUPLICADA') {

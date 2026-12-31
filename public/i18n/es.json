@@ -143,7 +143,7 @@
       "health": "Eventos de Salud"
     },
     "linearClassification": "Clasificación Lineal (Escala 1-9)",
-    "sweetSpotHint": "Los objetivos de 'zona ideal' se muestran en verde según el objetivo seleccionado.",
+    "sweetSpotHint": "Franja verde: ideal de la raza (WHFF). Marca fina: promedio de la raza. Pasa el mouse por un rasgo para ver las fuentes.",
     "category": {
       "frame": "Rasgos de Marco",
       "dairyStrength": "Rasgos de Fuerza Lechera",
@@ -232,7 +232,10 @@
       "damRegistryId": "Madre",
       "paternalGrandsireRegistryId": "Abuelo paterno",
       "maternalGrandsireRegistryId": "Abuelo materno"
-    }
+    },
+    "idealCaption": "Ideal {{ideal}} · prom. raza {{mean}}",
+    "idealCaptionNoMean": "Ideal {{ideal}}",
+    "idealSources": "Ideal: {{ideal}}. Promedio: {{mean}}."
   },
   "cowImport": {
     "title": "Carga masiva de vacas",

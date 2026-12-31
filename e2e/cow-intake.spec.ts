@@ -99,6 +99,22 @@ test.describe('Manual cow intake', () => {
     );
   });
 
+  test('shows the breed ideal and average from the reference data', async ({ adminPage: page }) => {
+    const stature = page.locator('app-trait-slider').filter({ has: page.locator('[data-trait="STATURE"]') });
+    await expect(stature.getByTestId('ideal-caption')).toHaveText('Ideal 7 · breed avg 6.9');
+    await expect(stature.locator('.sweet-spot')).toBeVisible();
+    await expect(stature.getByTestId('breed-average')).toBeVisible();
+    await expect(stature.locator('> div')).toHaveAttribute(
+      'title',
+      'Ideal: Brazilian Holsteins longevity study. Average: Lactanet April 2026.',
+    );
+    const rump = page.locator('app-trait-slider').filter({ has: page.locator('[data-trait="RUMP_ANGLE"]') });
+    await expect(rump.getByTestId('ideal-caption')).toHaveText('Ideal 5–7 · breed avg 4.6');
+    // A trait with no reference data gets no band.
+    const width = page.locator('app-trait-slider').filter({ has: page.locator('[data-trait="CHEST_WIDTH"]') });
+    await expect(width.locator('.sweet-spot')).toHaveCount(0);
+  });
+
   test('discarding the draft goes back to herd management', async ({ adminPage: page }) => {
     await page.getByRole('button', { name: 'Discard Draft' }).click();
 

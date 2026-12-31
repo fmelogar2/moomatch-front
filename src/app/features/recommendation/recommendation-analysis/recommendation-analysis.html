@@ -1,98 +1,154 @@
-@if (header(); as h) {
+@if (loadError(); as message) {
+  <div class="p-lg flex items-center gap-md">
+    <p role="alert" class="font-body-md text-body-md text-error">{{ message | errorMessage }}</p>
+    <button type="button" (click)="load()" class="font-body-md text-body-md font-bold text-primary hover:underline">{{ 'mating.retry' | transloco }}</button>
+  </div>
+} @else if (recommendation(); as r) {
   <div class="px-lg py-md flex items-center justify-between border-b border-outline-variant bg-surface-container-lowest sticky top-0 z-10 flex-wrap gap-md">
     <div class="flex items-center gap-sm">
-      <button type="button" (click)="goBack()" class="p-sm rounded-full hover:bg-surface-container-highest transition-colors text-on-surface-variant">
+      <a routerLink="/recommendations/history" [attr.aria-label]="'nav.recommendationHistory' | transloco" class="p-sm rounded-full hover:bg-surface-container-highest transition-colors text-on-surface-variant">
         <span class="material-symbols-outlined">arrow_back</span>
-      </button>
+      </a>
       <div>
-        <h1 class="font-headline-md text-headline-md text-on-surface">{{ 'recommendationAnalysis.title' | transloco: { cow: h.cowIdentifier } }}</h1>
+        <h1 class="font-headline-md text-headline-md text-on-surface">{{ 'recommendationAnalysis.title' | transloco: { cow: cow()?.identifier } }}</h1>
         <div class="font-body-sm text-body-sm text-on-surface-variant flex items-center gap-2 flex-wrap">
-          <span>{{ h.breed }}</span> • <span>{{ 'recommendationAnalysis.lactation' | transloco: { n: h.lactationNumber } }}</span>
-          <span class="inline-flex items-center gap-1 bg-surface-container-high px-2 py-1 rounded text-on-surface-variant font-data-mono text-data-mono ml-2">
-            <span class="material-symbols-outlined text-[14px]">update</span>
-            {{ h.dataAsOfLabel | transloco }}
-          </span>
+          @if (cow()?.registrationName; as name) {
+            <span>{{ name }}</span> •
+          }
+          <span>{{ 'mating.objective.' + r.objective + '.title' | transloco }}</span> •
+          <span>{{ date(r.createdAt) }}</span>
+          <app-status-pill [label]="statusLabelKey[r.status] | transloco" [tone]="statusTone[r.status]" />
         </div>
       </div>
     </div>
-    <div class="flex items-center gap-md">
-      <button type="button" (click)="discard()" class="px-lg py-sm font-body-md text-body-md text-on-surface bg-surface-container border border-outline-variant rounded hover:bg-surface-container-high transition-colors">
-        {{ 'recommendationAnalysis.discard' | transloco }}
-      </button>
-      <button type="button" (click)="confirmMating()" class="px-lg py-sm font-body-md text-body-md text-on-primary bg-primary rounded hover:opacity-90 transition-opacity flex items-center gap-2">
-        <span class="material-symbols-outlined">check_circle</span>
-        {{ 'recommendationAnalysis.confirmMating' | transloco }}
-      </button>
-    </div>
+    @if (open()) {
+      <div class="flex items-center gap-md">
+        <button type="button" [disabled]="saving()" (click)="discarding.set(!discarding())" [attr.aria-expanded]="discarding()" class="px-lg py-sm font-body-md text-body-md text-on-surface bg-surface-container border border-outline-variant rounded hover:bg-surface-container-high transition-colors disabled:opacity-60">
+          {{ 'recommendationAnalysis.discard' | transloco }}
+        </button>
+        <button type="button" [disabled]="saving()" (click)="confirmMating()" class="px-lg py-sm font-body-md text-body-md text-on-primary bg-primary rounded hover:opacity-90 transition-opacity flex items-center gap-2 disabled:opacity-60">
+          <span class="material-symbols-outlined">check_circle</span>
+          {{ 'recommendationAnalysis.confirmMating' | transloco }}
+        </button>
+      </div>
+    }
   </div>
 
   <div class="p-lg">
-    <div class="max-w-container-max mx-auto grid grid-cols-1 lg:grid-cols-12 gap-lg">
-      <!-- Left column -->
-      <div class="lg:col-span-8 flex flex-col gap-lg">
-        @if (candidate(); as c) {
-          <app-candidate-card [bullName]="c.bullName" [registryId]="c.registryId" [fitScore]="c.fitScore" [ptaMilk]="c.ptaMilk" [reliability]="c.reliability" />
+    <div class="max-w-container-max mx-auto">
+      @if (actionError(); as message) {
+        <p role="alert" class="font-body-md text-body-md text-error mb-md">{{ message | errorMessage }}</p>
+      }
+      @if (open() && discarding()) {
+        <form (ngSubmit)="discard()" class="bg-surface-container-lowest border border-outline-variant rounded-xl p-md mb-lg flex flex-col gap-sm">
+          <label class="flex flex-col gap-xs font-body-sm text-body-sm text-on-surface-variant">
+            {{ 'recommendationAnalysis.discardReason' | transloco }}
+            <textarea name="discardReason" rows="2" [(ngModel)]="discardReason" class="border border-outline-variant rounded px-sm py-xs text-on-surface bg-surface"></textarea>
+          </label>
+          <div class="flex justify-end gap-sm">
+            <button type="button" (click)="discarding.set(false)" class="px-md py-sm rounded border border-outline-variant font-body-md text-body-md text-on-surface">{{ 'common.cancel' | transloco }}</button>
+            <button type="submit" [disabled]="saving() || !discardReason.trim()" class="px-md py-sm rounded bg-error text-on-error font-body-md text-body-md font-bold disabled:opacity-60">{{ 'recommendationAnalysis.discardRecommendation' | transloco }}</button>
+          </div>
+        </form>
+      }
+      @if (r.discardReason) {
+        <p class="font-body-md text-body-md text-on-surface-variant mb-md">{{ 'recommendationAnalysis.discardedBecause' | transloco: { reason: r.discardReason } }}</p>
+      }
+      @if (r.status === 'CONFIRMED' && !r.confirmedBullId) {
+        <p class="font-body-md text-body-md text-on-surface-variant mb-md">{{ 'recommendationAnalysis.confirmedBullUnknown' | transloco }}</p>
+      }
 
-          <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-md">
-            <div class="flex items-center gap-2 mb-md border-b border-outline-variant pb-sm">
-              <span class="material-symbols-outlined text-primary">psychology</span>
-              <h3 class="font-headline-sm text-headline-sm text-on-surface">{{ 'recommendationAnalysis.whyThisBull' | transloco }}</h3>
+      @if (r.status === 'NO_MATCH') {
+        <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-lg flex items-start gap-md">
+          <span class="material-symbols-outlined text-error">search_off</span>
+          <div>
+            <h2 class="font-headline-sm text-headline-sm text-on-surface">{{ 'recommendationAnalysis.noMatch' | transloco }}</h2>
+            <p class="font-body-md text-body-md text-on-surface-variant mt-xs">{{ reason(r.noMatchReason ?? '') }}</p>
+          </div>
+        </div>
+      } @else {
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-lg">
+          <div class="lg:col-span-8 flex flex-col gap-lg">
+            <div class="flex flex-wrap gap-sm" role="group" [attr.aria-label]="'recommendationAnalysis.candidates' | transloco">
+              @for (c of r.candidates; track c.bullId) {
+                <button type="button" (click)="selectedBullId.set(c.bullId)" [attr.aria-pressed]="selectedBullId() === c.bullId"
+                  class="px-md py-sm rounded-lg border font-body-sm text-body-sm flex items-center gap-sm"
+                  [class]="selectedBullId() === c.bullId ? 'border-secondary bg-secondary-container/20 text-on-surface font-bold' : 'border-outline-variant text-on-surface-variant hover:bg-surface-container-low'">
+                  <span>{{ $index + 1 }}. {{ bullLabel(bulls().get(c.bullId)) }}</span>
+                  <span class="font-data-mono text-data-mono">{{ c.fitScore.toFixed(1) }}</span>
+                  @if (r.confirmedBullId === c.bullId) {
+                    <span class="material-symbols-outlined text-[16px] text-secondary">check_circle</span>
+                  }
+                </button>
+              }
             </div>
-            <ul class="space-y-sm">
-              @for (reason of c.reasons; track reason.titleKey) {
-                <li class="flex gap-md items-start p-sm hover:bg-surface-container-low rounded transition-colors">
-                  <span class="material-symbols-outlined text-secondary mt-1">{{ reason.icon }}</span>
+            @if (candidate(); as c) {
+              <app-candidate-card [bullName]="bullLabel(bull())" [registryId]="bull()?.registryId ?? c.bullId" [fitScore]="c.fitScore" [ptaMilk]="ptaMilk()" [reliability]="bull()?.reliability ?? null" />
+              <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-md">
+                <div class="flex items-center gap-2 mb-md border-b border-outline-variant pb-sm">
+                  <span class="material-symbols-outlined text-primary">psychology</span>
+                  <h3 class="font-headline-sm text-headline-sm text-on-surface">{{ 'recommendationAnalysis.whyThisBull' | transloco }}</h3>
+                </div>
+                <app-trait-explanations [items]="c.explanation" />
+              </div>
+            }
+          </div>
+
+          <div class="lg:col-span-4 flex flex-col gap-lg">
+            @if (candidate(); as c) {
+              <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-md">
+                <h3 class="font-headline-sm text-headline-sm text-on-surface mb-md">{{ 'recommendationAnalysis.riskAnalysis' | transloco }}</h3>
+                <div class="space-y-md">
                   <div>
-                    <span class="font-body-md text-body-md font-bold text-on-surface block">{{ reason.titleKey | transloco: reason.titleParams }}</span>
-                    <span class="font-body-sm text-body-sm text-on-surface-variant">{{ reason.bodyKey | transloco: reason.bodyParams }}</span>
+                    <div class="flex justify-between items-end mb-1">
+                      <span class="font-body-md text-body-md text-on-surface-variant">{{ 'recommendationAnalysis.expectedInbreeding' | transloco }}</span>
+                      <span class="font-data-mono text-data-mono text-on-surface font-bold">{{ formatPercent(c.inbreedingCoefficient) ?? ('mating.notCalculated' | transloco) }}</span>
+                    </div>
+                    @if (c.inbreedingCoefficient === null) {
+                      <p class="font-body-sm text-body-sm text-on-surface-variant">{{ 'recommendationAnalysis.inbreedingUnknown' | transloco }}</p>
+                    } @else if (r.constraintsApplied?.inbreedingThreshold; as threshold) {
+                      <div class="h-2 bg-surface-container-highest rounded-full overflow-hidden">
+                        <div class="h-full bg-secondary rounded-full" [style.width.%]="inbreedingBar(c.inbreedingCoefficient, threshold)"></div>
+                      </div>
+                      <div class="font-body-sm text-body-sm text-on-surface-variant mt-1 text-right">{{ 'recommendationAnalysis.maximum' | transloco: { pct: formatPercent(threshold) } }}</div>
+                    }
                   </div>
-                </li>
-              }
-            </ul>
-          </div>
-        }
-      </div>
 
-      <!-- Right column -->
-      <div class="lg:col-span-4 flex flex-col gap-lg">
-        @if (candidate(); as c) {
-          <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-md">
-            <h3 class="font-headline-sm text-headline-sm text-on-surface mb-md">{{ 'recommendationAnalysis.riskAnalysis' | transloco }}</h3>
-            <div class="space-y-md">
-              <div>
-                <div class="flex justify-between items-end mb-1">
-                  <span class="font-body-md text-body-md text-on-surface-variant">{{ 'recommendationAnalysis.expectedInbreeding' | transloco }}</span>
-                  <span class="font-data-mono text-data-mono text-on-surface font-bold">{{ (c.inbreedingCoefficient * 100).toFixed(1) }}%</span>
-                </div>
-                <div class="h-2 bg-surface-container-highest rounded-full overflow-hidden">
-                  <div class="h-full bg-secondary rounded-full" [style.width.%]="(c.inbreedingCoefficient / c.inbreedingThreshold) * 100"></div>
-                </div>
-                <div class="font-body-sm text-body-sm text-on-surface-variant mt-1 text-right">
-                  {{ 'recommendationAnalysis.target' | transloco: { pct: (c.inbreedingThreshold * 100).toFixed(1) } }}
+                  <div class="pt-sm border-t border-outline-variant">
+                    @if (bull()?.reliability; as reliability) {
+                      <app-reliability-band [label]="'recommendationAnalysis.genomicReliability' | transloco" [value]="reliability" />
+                    }
+                    <p class="font-body-sm text-body-sm text-on-surface-variant mt-2 leading-relaxed">{{ 'recommendationAnalysis.tier.' + c.reliabilityTier | transloco }}</p>
+                  </div>
+
+                  @if (c.dataCoverage !== null) {
+                    <div class="pt-sm border-t border-outline-variant">
+                      <div class="flex justify-between">
+                        <span class="font-body-md text-body-md text-on-surface-variant">{{ 'recommendationAnalysis.dataCoverage' | transloco }}</span>
+                        <span class="font-data-mono text-data-mono text-on-surface font-bold">{{ (c.dataCoverage * 100).toFixed(0) }}%</span>
+                      </div>
+                      <p class="font-body-sm text-body-sm text-on-surface-variant mt-1">{{ 'recommendationAnalysis.dataCoverageHelp' | transloco }}</p>
+                    </div>
+                  }
+
+                  <div class="pt-sm border-t border-outline-variant flex items-start gap-2">
+                    <span class="material-symbols-outlined text-on-surface-variant">public</span>
+                    <p class="font-body-sm text-body-sm text-on-surface-variant">{{ 'recommendationAnalysis.comparison.' + c.comparisonMethod | transloco }}</p>
+                  </div>
+                  @if (c.environmentCaveat) {
+                    <div class="pt-sm border-t border-outline-variant flex items-start gap-2">
+                      <span class="material-symbols-outlined text-error">warning</span>
+                      <p class="font-body-sm text-body-sm text-on-surface-variant">{{ 'recommendationAnalysis.environmentCaveat' | transloco }}</p>
+                    </div>
+                  }
                 </div>
               </div>
-
-              <div class="pt-sm border-t border-outline-variant">
-                <app-reliability-band [label]="'recommendationAnalysis.genomicReliability' | transloco" [value]="c.reliability" />
-                <p class="font-body-sm text-body-sm text-on-surface-variant mt-2 leading-relaxed">{{ 'recommendationAnalysis.reliabilityExplainer' | transloco }}</p>
-              </div>
-
-              @if (c.comparisonMethod !== 'NATIVE') {
-                <div class="pt-sm border-t border-outline-variant flex items-start gap-2">
-                  <span class="material-symbols-outlined text-on-primary-container">public</span>
-                  <p class="font-body-sm text-body-sm text-on-surface-variant">{{ 'recommendationAnalysis.crossCountryCaveat' | transloco }}</p>
-                </div>
-              }
-              @if (c.environmentCaveat) {
-                <div class="pt-sm border-t border-outline-variant flex items-start gap-2">
-                  <span class="material-symbols-outlined text-error">warning</span>
-                  <p class="font-body-sm text-body-sm text-on-surface-variant">{{ 'recommendationAnalysis.environmentCaveat' | transloco }}</p>
-                </div>
-              }
-            </div>
+            }
           </div>
-        }
-      </div>
+        </div>
+      }
     </div>
   </div>
+} @else {
+  <p class="p-lg font-body-md text-body-md text-on-surface-variant">{{ 'common.loading' | transloco }}</p>
 }

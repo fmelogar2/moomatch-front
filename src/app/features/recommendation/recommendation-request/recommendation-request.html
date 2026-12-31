@@ -1,0 +1,59 @@
+<div class="p-lg lg:p-xl max-w-container-max mx-auto">
+  <h1 class="font-headline-md text-headline-md text-primary font-bold mb-xs">{{ 'nav.newRecommendation' | transloco }}</h1>
+  <p class="font-body-md text-body-md text-on-surface-variant mb-lg">{{ 'recommendationRequest.subtitle' | transloco }}</p>
+
+  <form (ngSubmit)="request()" class="bg-surface-container-lowest border border-outline-variant rounded-xl p-lg flex flex-col gap-lg max-w-3xl">
+    @if (!loadingHerds() && herds().length === 0 && !error()) {
+      <p class="font-body-md text-body-md text-on-surface-variant">{{ 'mating.noActiveHerds' | transloco }}</p>
+    }
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-md">
+      <div class="flex flex-col gap-xs font-body-sm text-body-sm text-on-surface-variant">
+        <label for="herd">{{ 'mating.herd' | transloco }}</label>
+        <select id="herd" name="herd" [ngModel]="herdId()" (ngModelChange)="selectHerd($event)" [disabled]="loadingHerds()"
+          class="border border-outline-variant rounded px-sm py-sm text-on-surface bg-surface">
+          <option value="" disabled>{{ (loadingHerds() ? 'common.loading' : 'mating.select') | transloco }}</option>
+          @for (herd of herds(); track herd.id) {
+            <option [value]="herd.id">{{ herd.name }}</option>
+          }
+        </select>
+      </div>
+      <div class="flex flex-col gap-xs font-body-sm text-body-sm text-on-surface-variant">
+        <label for="cow">{{ 'mating.cow' | transloco }}</label>
+        <select id="cow" name="cow" [ngModel]="cowId()" (ngModelChange)="selectCow($event)" [disabled]="cows().length === 0"
+          class="border border-outline-variant rounded px-sm py-sm text-on-surface bg-surface">
+          <option value="" disabled>{{ (loadingCows() ? 'common.loading' : 'mating.select') | transloco }}</option>
+          @for (cow of cows(); track cow.id) {
+            <option [value]="cow.id">{{ cow.identifier }}{{ cow.registrationName ? ' · ' + cow.registrationName : '' }}</option>
+          }
+        </select>
+      </div>
+    </div>
+    @if (herdId() && !loadingCows() && cows().length === 0 && !error()) {
+      <p class="font-body-sm text-body-sm text-on-surface-variant">{{ 'mating.noCows' | transloco }}</p>
+    }
+
+    <fieldset>
+      <legend class="font-body-sm text-body-sm text-on-surface-variant mb-xs">{{ 'recommendationHistory.objective' | transloco }}</legend>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-sm">
+        @for (code of objectives; track code) {
+          <label class="flex items-start gap-sm border rounded-lg p-sm cursor-pointer" [class]="objective() === code ? 'border-secondary bg-secondary-container/10' : 'border-outline-variant'">
+            <input type="radio" name="objective" [value]="code" [ngModel]="objective()" (ngModelChange)="objective.set($event)" class="mt-1 accent-secondary" />
+            <span>
+              <span class="block font-body-md text-body-md font-bold text-on-surface">{{ 'mating.objective.' + code + '.title' | transloco }}</span>
+              <span class="block font-body-sm text-body-sm text-on-surface-variant">{{ 'mating.objective.' + code + '.desc' | transloco }}</span>
+            </span>
+          </label>
+        }
+      </div>
+    </fieldset>
+
+    @if (error(); as message) {
+      <p role="alert" class="font-body-md text-body-md text-error">{{ message | errorMessage }}</p>
+    }
+    <div class="flex justify-end">
+      <button type="submit" [disabled]="!canRequest()" class="bg-primary text-on-primary px-lg py-sm rounded font-body-md text-body-md font-bold hover:opacity-90 disabled:opacity-60">
+        {{ (requesting() ? 'recommendationRequest.requesting' : 'recommendationRequest.request') | transloco }}
+      </button>
+    </div>
+  </form>
+</div>

@@ -1,4 +1,4 @@
-<main class="max-w-container-max mx-auto p-lg grid grid-cols-1 lg:grid-cols-12 gap-lg">
+<div class="max-w-container-max mx-auto p-lg grid grid-cols-1 lg:grid-cols-12 gap-lg">
   <div class="lg:col-span-8 space-y-md">
     <div class="mb-xl">
       <h1 class="font-display-lg text-display-lg text-primary mb-xs">{{ 'nav.wholeHerdOptimization' | transloco }}</h1>
@@ -6,108 +6,119 @@
     </div>
 
     <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-lg">
-      <h2 class="font-headline-sm text-headline-sm text-primary mb-md flex items-center gap-sm">
-        <span class="material-symbols-outlined text-secondary">pest_control</span> {{ 'herdOptimizationSetup.step1' | transloco }}
-      </h2>
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-md">
+      <h2 class="font-headline-sm text-headline-sm text-primary mb-md">{{ 'herdOptimizationSetup.step1' | transloco }}</h2>
+      @if (!loading() && herds().length === 0 && !error()) {
+        <p class="font-body-md text-body-md text-on-surface-variant mb-md">{{ 'mating.noActiveHerds' | transloco }}</p>
+      }
+      <div class="flex flex-col gap-xs font-body-sm text-body-sm text-on-surface-variant max-w-[28rem] mb-lg">
+        <label for="herd">{{ 'mating.herd' | transloco }}</label>
+        <select id="herd" name="herd" [ngModel]="herdId()" (ngModelChange)="selectHerd($event)" [disabled]="herds().length === 0 || starting()"
+          class="border border-outline-variant rounded px-sm py-sm text-on-surface bg-surface">
+          <option value="" disabled>{{ 'mating.select' | transloco }}</option>
+          @for (herd of herds(); track herd.id) {
+            <option [value]="herd.id">{{ herd.name }}</option>
+          }
+        </select>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-md" role="group" [attr.aria-label]="'recommendationHistory.objective' | transloco">
         @for (obj of objectives; track obj) {
-          <label
-            (click)="selectObjective(obj)"
-            class="cursor-pointer relative border rounded-lg p-md transition-all"
-            [class]="objective === obj ? 'border-secondary bg-secondary-container/10' : 'border-outline-variant hover:bg-surface-container-lowest'"
+          <button type="button" (click)="objective.set(obj)" [attr.aria-pressed]="objective() === obj"
+            class="text-left relative border rounded-lg p-md transition-all"
+            [class]="objective() === obj ? 'border-secondary bg-secondary-container/10' : 'border-outline-variant hover:bg-surface-container-low'"
           >
-            <div class="font-headline-sm text-headline-sm text-primary mb-xs">{{ 'herdOptimizationSetup.objective.' + obj + '.title' | transloco }}</div>
-            <p class="font-body-sm text-body-sm text-on-surface-variant">{{ 'herdOptimizationSetup.objective.' + obj + '.desc' | transloco }}</p>
-            @if (objective === obj) {
+            <span class="block font-headline-sm text-headline-sm text-primary mb-xs pr-lg">{{ 'mating.objective.' + obj + '.title' | transloco }}</span>
+            <span class="block font-body-sm text-body-sm text-on-surface-variant">{{ 'mating.objective.' + obj + '.desc' | transloco }}</span>
+            @if (objective() === obj) {
               <span class="material-symbols-outlined absolute top-md right-md text-secondary">check_circle</span>
             }
-          </label>
+          </button>
         }
       </div>
     </div>
 
-    <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-lg">
-      <h2 class="font-headline-sm text-headline-sm text-primary mb-md flex items-center gap-sm">
-        <span class="material-symbols-outlined text-secondary">list_alt</span> {{ 'herdOptimizationSetup.step2' | transloco }}
-      </h2>
-      <div class="flex items-center justify-between bg-surface p-md rounded-lg border border-outline-variant mb-md">
-        <div>
-          <div class="font-body-md text-body-md font-bold text-primary">{{ 'herdOptimizationSetup.activeInventory' | transloco }}</div>
-          <div class="font-body-sm text-body-sm text-on-surface-variant">{{ 'herdOptimizationSetup.siresAvailable' | transloco: { count: bullPool().length } }}</div>
-        </div>
-        <button type="button" class="px-md py-sm bg-surface-container-high hover:bg-surface-dim transition-colors rounded text-primary font-body-sm text-body-sm font-bold border border-outline-variant">
-          {{ 'herdOptimizationSetup.editPool' | transloco }}
-        </button>
+    @if (loading()) {
+      <p class="font-body-md text-body-md text-on-surface-variant">{{ 'common.loading' | transloco }}</p>
+    }
+    @if (ready()) {
+      <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-lg">
+        <h2 class="font-headline-sm text-headline-sm text-primary mb-md">{{ 'herdOptimizationSetup.step2' | transloco }}</h2>
+        <p class="font-body-sm text-body-sm text-on-surface-variant mb-md">
+          {{ (canEditCaps() ? 'herdOptimizationSetup.capsHelp' : 'herdOptimizationSetup.capsReadOnly') | transloco }}
+        </p>
+        @if (pool().length === 0) {
+          <p class="font-body-md text-body-md text-on-surface-variant">{{ 'herdOptimizationSetup.emptyPool' | transloco }}</p>
+        } @else {
+          <input type="search" name="search" [ngModel]="search()" (ngModelChange)="search.set($event)" [placeholder]="'herdOptimizationSetup.search' | transloco" [attr.aria-label]="'herdOptimizationSetup.search' | transloco"
+            class="w-full border border-outline-variant rounded px-sm py-sm mb-sm text-on-surface bg-surface font-body-md text-body-md" />
+          <div class="overflow-x-auto rounded-lg border border-outline-variant">
+            <table class="w-full text-left border-collapse">
+              <thead class="bg-surface-container-low font-label-caps text-label-caps text-on-surface-variant border-b border-outline-variant">
+                <tr>
+                  <th class="px-md py-sm font-medium">{{ 'mating.bull' | transloco }}</th>
+                  <th class="px-md py-sm font-medium border-l border-outline-variant">{{ 'herdOptimizationSetup.maxMatings' | transloco }}</th>
+                  <th class="px-md py-sm font-medium border-l border-outline-variant">{{ 'herdOptimizationSetup.inventoryStraws' | transloco }}</th>
+                </tr>
+              </thead>
+              <tbody class="text-primary divide-y divide-outline-variant">
+                @for (row of visibleRows(); track row.bull.id) {
+                  <tr class="hover:bg-primary/5 transition-colors">
+                    <td class="px-md py-sm">
+                      <span class="block font-body-md text-body-md">{{ row.bull.name || row.bull.registryId }}</span>
+                      <span class="block font-data-mono text-data-mono text-on-surface-variant">{{ row.bull.registryId }}</span>
+                    </td>
+                    <td class="px-md py-sm border-l border-outline-variant font-data-mono text-data-mono">
+                      @if (canEditCaps()) {
+                        <input #cap type="number" min="0" step="1" [value]="row.maxMatings ?? ''" (change)="setMaxMatings(row, cap)" [disabled]="starting()"
+                          [placeholder]="'herdOptimizationSetup.noLimit' | transloco" [attr.aria-label]="'herdOptimizationSetup.maxMatingsOf' | transloco: { bull: row.bull.name || row.bull.registryId }"
+                          class="w-28 bg-surface border border-outline-variant rounded px-xs py-xs text-right outline-none" />
+                      } @else {
+                        {{ row.maxMatings ?? ('herdOptimizationSetup.noLimit' | transloco) }}
+                      }
+                      @if (row.cap?.currentAssignedCount; as used) {
+                        <span class="block font-body-sm text-body-sm text-on-surface-variant">{{ 'herdOptimizationSetup.used' | transloco: { count: used } }}</span>
+                      }
+                    </td>
+                    <td class="px-md py-sm border-l border-outline-variant font-data-mono text-data-mono">{{ row.bull.semenInventory ?? ('herdOptimizationSetup.notRecorded' | transloco) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <p class="font-body-sm text-body-sm text-on-surface-variant mt-sm">{{ 'herdOptimizationSetup.showing' | transloco: { shown: visibleRows().length, total: matchingRows().length } }}</p>
+        }
       </div>
-      <div class="overflow-x-auto rounded-lg border border-outline-variant">
-        <table class="w-full text-left border-collapse">
-          <thead class="bg-surface-container-low font-label-caps text-label-caps text-on-surface-variant border-b border-outline-variant">
-            <tr>
-              <th class="px-md py-sm font-medium">{{ 'herdOptimizationSetup.sireId' | transloco }}</th>
-              <th class="px-md py-sm font-medium border-l border-outline-variant">{{ 'herdOptimizationSetup.maxMatings' | transloco }}</th>
-              <th class="px-md py-sm font-medium border-l border-outline-variant">{{ 'herdOptimizationSetup.inventoryStraws' | transloco }}</th>
-            </tr>
-          </thead>
-          <tbody class="font-data-mono text-data-mono text-primary divide-y divide-outline-variant">
-            @for (bull of bullPool(); track bull.bullId) {
-              <tr class="hover:bg-primary/5 transition-colors">
-                <td class="px-md py-sm">{{ bull.registryId }}</td>
-                <td class="px-md py-sm border-l border-outline-variant">
-                  <input type="number" [(ngModel)]="bull.maxMatings" [name]="'maxMatings' + bull.bullId" class="w-20 bg-surface border border-outline-variant rounded px-xs py-xs text-right outline-none" />
-                </td>
-                <td class="px-md py-sm border-l border-outline-variant">{{ bull.semenInventory }}</td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-    </div>
-
-    <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-lg">
-      <h2 class="font-headline-sm text-headline-sm text-primary mb-md flex items-center gap-sm">
-        <span class="material-symbols-outlined text-secondary">warning</span> {{ 'herdOptimizationSetup.step3' | transloco }}
-      </h2>
-      <div class="flex items-center gap-md">
-        <label class="font-body-sm text-body-sm text-on-surface-variant w-48">{{ 'herdOptimizationSetup.maxInbreeding' | transloco }}</label>
-        <input type="range" min="0" max="10" step="0.25" [(ngModel)]="maxExpectedInbreedingPercent" name="maxInbreeding" class="flex-1 accent-secondary" />
-        <span class="font-data-mono text-data-mono text-primary font-bold bg-surface-container-high px-sm py-xs rounded border border-outline-variant">{{ maxExpectedInbreedingPercent }}%</span>
-      </div>
-    </div>
+    }
   </div>
 
   <div class="lg:col-span-4">
     <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-lg sticky top-lg">
       <h3 class="font-headline-md text-headline-md text-primary mb-md border-b border-outline-variant pb-sm">{{ 'herdOptimizationSetup.summary' | transloco }}</h3>
-      @if (summary(); as s) {
-        <div class="space-y-sm mb-lg">
-          <div class="flex justify-between items-center py-xs border-b border-outline-variant border-dashed">
-            <span class="font-body-sm text-body-sm text-on-surface-variant">{{ 'herdOptimizationSetup.eligibleFemales' | transloco }}</span>
-            <span class="font-data-mono text-data-mono text-primary">{{ s.eligibleFemales }}</span>
+      @if (ready()) {
+        <dl class="space-y-sm mb-lg font-body-sm text-body-sm">
+          <div class="flex justify-between py-xs border-b border-outline-variant border-dashed">
+            <dt class="text-on-surface-variant">{{ 'herdOptimizationSetup.cows' | transloco }}</dt><dd class="font-data-mono text-data-mono text-primary">{{ cowCount() }}</dd>
           </div>
-          <div class="flex justify-between items-center py-xs border-b border-outline-variant border-dashed">
-            <span class="font-body-sm text-body-sm text-on-surface-variant">{{ 'herdOptimizationSetup.siresInPool' | transloco }}</span>
-            <span class="font-data-mono text-data-mono text-primary">{{ s.siresInPool }}</span>
+          <div class="flex justify-between py-xs border-b border-outline-variant border-dashed">
+            <dt class="text-on-surface-variant">{{ 'herdOptimizationSetup.siresInPool' | transloco }}</dt><dd class="font-data-mono text-data-mono text-primary">{{ availableBulls() }}</dd>
           </div>
-          <div class="flex justify-between items-center py-xs border-b border-outline-variant border-dashed">
-            <span class="font-body-sm text-body-sm text-on-surface-variant">{{ 'herdOptimizationSetup.totalStraws' | transloco }}</span>
-            <span class="font-data-mono text-data-mono text-primary">{{ s.totalStrawsAvailable }}</span>
+          <div class="flex justify-between py-xs border-b border-outline-variant border-dashed">
+            <dt class="text-on-surface-variant">{{ 'herdOptimizationSetup.totalStraws' | transloco }}</dt><dd class="font-data-mono text-data-mono text-primary">{{ recordedStraws() ?? ('herdOptimizationSetup.notRecorded' | transloco) }}</dd>
           </div>
-          <div class="flex justify-between items-center py-xs">
-            <span class="font-body-sm text-body-sm text-on-surface-variant">{{ 'herdOptimizationSetup.estComputeTime' | transloco }}</span>
-            <span class="font-data-mono text-data-mono text-primary">{{ s.estimatedComputeTimeLabel }}</span>
+          <div class="flex justify-between py-xs">
+            <dt class="text-on-surface-variant">{{ 'herdOptimizationSetup.maxInbreeding' | transloco }}</dt><dd class="font-data-mono text-data-mono text-primary">{{ formatPercent(inbreedingThreshold()) }}</dd>
           </div>
-        </div>
+        </dl>
       }
-      <div class="bg-surface-container p-md rounded-lg mb-lg border border-outline-variant">
-        <div class="flex items-start gap-sm">
-          <span class="material-symbols-outlined text-secondary">info</span>
-          <p class="font-body-sm text-body-sm text-on-surface-variant">{{ 'herdOptimizationSetup.replaceWarning' | transloco }}</p>
-        </div>
-      </div>
-      <button type="button" [disabled]="starting()" (click)="start()" class="w-full bg-secondary text-on-secondary font-headline-sm text-headline-sm py-md rounded-lg transition-colors flex items-center justify-center gap-sm shadow-md disabled:opacity-60">
+      <p class="font-body-sm text-body-sm text-on-surface-variant bg-surface-container p-md rounded-lg mb-lg border border-outline-variant">
+        {{ (starting() ? 'herdOptimizationSetup.running' : 'herdOptimizationSetup.info') | transloco }}
+      </p>
+      @if (error(); as message) {
+        <p role="alert" class="font-body-md text-body-md text-error mb-md">{{ message | errorMessage }}</p>
+      }
+      <button type="button" [disabled]="starting() || !ready() || cowCount() === 0" (click)="start()" class="w-full bg-secondary text-on-secondary font-headline-sm text-headline-sm py-md rounded-lg transition-colors flex items-center justify-center gap-sm shadow-md disabled:opacity-60">
         <span class="material-symbols-outlined">play_arrow</span>
-        {{ 'herdOptimizationSetup.start' | transloco }}
+        {{ (starting() ? 'herdOptimizationSetup.starting' : 'herdOptimizationSetup.start') | transloco }}
       </button>
     </div>
   </div>
-</main>
+</div>

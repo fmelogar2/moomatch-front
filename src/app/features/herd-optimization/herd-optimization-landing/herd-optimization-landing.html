@@ -25,16 +25,23 @@
           <h3 class="font-headline-sm text-headline-sm text-on-surface">{{ 'herdOptimizationLanding.recentJobs' | transloco }}</h3>
         </div>
         <div class="divide-y divide-outline-variant">
-          @for (job of recentJobs(); track job.jobId) {
-            <a [routerLink]="['/herd-optimization/results', job.jobId]" class="flex items-center justify-between p-md hover:bg-surface-container-low transition-colors">
+          @for (job of recentJobs(); track job.id) {
+            <a [routerLink]="['/herd-optimization/results', job.id]" class="flex items-center justify-between p-md hover:bg-surface-container-low transition-colors">
               <div>
                 <p class="font-body-md text-body-md font-semibold text-on-surface">{{ job.herdName }}</p>
-                <p class="font-body-sm text-body-sm text-on-surface-variant">{{ job.completedAtLabel | transloco }}</p>
+                <p class="font-body-sm text-body-sm text-on-surface-variant">{{ date(job.completedAt ?? job.startedAt) }}</p>
               </div>
-              <app-status-pill [label]="'herdOptimizationLanding.status.' + job.status | transloco" [tone]="toneFor(job.status)" />
+              <app-status-pill [label]="'herdOptimizationLanding.status.' + job.status | transloco" [tone]="statusTone[job.status]" />
             </a>
           }
-          @if (recentJobs().length === 0) {
+          @if (loading()) {
+            <p class="p-md font-body-sm text-body-sm text-on-surface-variant">{{ 'common.loading' | transloco }}</p>
+          } @else if (error()) {
+            <div class="p-md flex items-center gap-md">
+              <p role="alert" class="font-body-md text-body-md text-error">{{ error() | errorMessage }}</p>
+              <button type="button" (click)="load()" class="font-body-md text-body-md font-bold text-primary hover:underline">{{ 'mating.retry' | transloco }}</button>
+            </div>
+          } @else if (recentJobs().length === 0) {
             <p class="p-md font-body-sm text-body-sm text-on-surface-variant">{{ 'herdOptimizationLanding.empty' | transloco }}</p>
           }
         </div>

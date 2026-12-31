@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
 import { SCC_MAX, SCC_MIN, parseCellCount, sccToScs } from './somatic-cells';
 import { TraitStandard, idealBand } from './trait-ideal';
+import { ConfirmDialogService } from '../../shared/ui/confirm-dialog/confirm-dialog.service';
 import { TraitSliderComponent } from '../../shared/ui/trait-slider/trait-slider';
 import {
   BreedingObjectiveCode,
@@ -55,6 +56,7 @@ const CATEGORY_LABEL_KEY: Record<TraitCategory, string> = {
 export class CowIntakeComponent implements OnInit {
   private readonly cowIntakeService = inject(CowIntakeService);
   private readonly transloco = inject(TranslocoService);
+  private readonly confirmDialog = inject(ConfirmDialogService);
 
   readonly traitDefinitions = signal<TraitDefinition[]>([]);
   readonly activeTab = signal<IntakeTab>('linear');
@@ -330,8 +332,16 @@ export class CowIntakeComponent implements OnInit {
     return Object.values(pedigree).some((v) => v !== null) ? pedigree : null;
   }
 
-  /** "Clear form" button: starts the cow over, keeping the herd and objective. */
-  clearForm(): void {
+  /** "Clear form" button: starts the cow over, keeping the herd and objective, after confirming. */
+  async clearForm(): Promise<void> {
+    const confirmed = await this.confirmDialog.confirm({
+      title: this.transloco.translate('cowIntake.clearConfirm.title'),
+      message: this.transloco.translate('cowIntake.clearConfirm.message'),
+      confirmLabel: this.transloco.translate('cowIntake.clearConfirm.confirm'),
+      cancelLabel: this.transloco.translate('cowIntake.clearConfirm.cancel'),
+      tone: 'danger',
+    });
+    if (!confirmed) return;
     this.saveError.set(null);
     this.saveErrorParams.set({});
     this.savedIdentifier.set(null);

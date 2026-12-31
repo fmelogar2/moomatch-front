@@ -122,7 +122,14 @@ test.describe('Manual cow intake', () => {
     await page.getByTestId('somatic-cell-count').fill('125.000');
     const herd = await page.locator('#herd').inputValue();
 
+    // Cancelling keeps everything.
     await page.getByRole('button', { name: 'Clear Form' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.locator('#cow-id')).toHaveValue('CO 3001');
+
+    await page.getByRole('button', { name: 'Clear Form' }).click();
+    await expect(page.getByRole('dialog')).toContainText('Clear the form?');
+    await page.getByRole('dialog').getByRole('button', { name: 'Clear', exact: true }).click();
 
     await expect(page.locator('#cow-id')).toHaveValue('');
     await expect(page.locator('#sire')).toHaveValue('');

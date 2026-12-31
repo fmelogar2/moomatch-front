@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
 import { SCC_MAX, SCC_MIN, parseCellCount, sccToScs } from './somatic-cells';
+import { TraitStandard, idealBand } from './trait-ideal';
 import { TraitSliderComponent } from '../../shared/ui/trait-slider/trait-slider';
 import {
   BreedingObjectiveCode,
@@ -20,22 +21,6 @@ import {
 } from './cow-intake.service';
 
 type IntakeTab = 'linear' | 'production' | 'reproductive' | 'health';
-
-const SWEET_SPOTS: Record<string, [number, number]> = {
-  STATURE: [5, 7],
-  CHEST_WIDTH: [5, 7],
-  BODY_DEPTH: [5, 7],
-  RUMP_ANGLE: [4, 6],
-  RIB_STRUCTURE: [6, 8],
-  FOOT_ANGLE: [5, 7],
-  REAR_LEGS_SET: [5, 7],
-  LOCOMOTION: [6, 8],
-  FORE_UDDER_ATTACHMENT: [6, 8],
-  UDDER_DEPTH: [6, 8],
-  REAR_UDDER_HEIGHT: [6, 8],
-  TEAT_LENGTH: [4, 6],
-  BODY_CONDITION_SCORE: [4, 6],
-};
 
 /** Same ranges the server validates (BulkCowIntakeRequest), checked first so the user sees which field to fix. */
 const PRODUCTION_RANGES: { field: keyof CowIntakeComponent['production']; min: number; max: number }[] = [
@@ -151,6 +136,9 @@ export class CowIntakeComponent implements OnInit {
       this.traitDefinitions.set(defs);
       this.resetTraits();
     });
+    this.cowIntakeService.getTraitStandards().subscribe((standards) => {
+      this.traitStandards.set(new Map(standards.map((s) => [s.traitCode, s])));
+    });
     this.cowIntakeService.listActiveHerds().subscribe({
       next: (herds) => {
         this.herds.set(herds);
@@ -189,8 +177,39 @@ export class CowIntakeComponent implements OnInit {
     return CATEGORY_LABEL_KEY[category];
   }
 
+  /** Breed standards by trait code; empty until loaded (or when the server can't be reached). */
+  readonly traitStandards = signal<ReadonlyMap<string, TraitStandard>>(new Map());
+
   sweetSpotFor(traitCode: string): [number, number] | null {
-    return SWEET_SPOTS[traitCode] ?? null;
+    return idealBand(this.traitStandards().get(traitCode));
+  }
+
+  breedAverageFor(traitCode: string): number | null {
+    return this.traitStandards().get(traitCode)?.populationMean ?? null;
+  }
+
+  /** "Ideal 7 · breed avg 6.9": the exact ideal, not the widened band. */
+  idealCaptionFor(traitCode: string): string {
+    const standard = this.traitStandards().get(traitCode);
+    if (!standard || standard.idealMin === null || standard.idealMax === null) return '';
+    const lang = this.transloco.getActiveLang();
+    const fmt = (n: number) => n.toLocaleString(lang, { maximumFractionDigits: 1 });
+    const ideal =
+      standard.idealMin === standard.idealMax
+        ? fmt(standard.idealMin)
+        : `${fmt(standard.idealMin)}–${fmt(standard.idealMax)}`;
+    return standard.populationMean === null
+      ? this.transloco.translate('cowIntake.idealCaptionNoMean', { ideal })
+      : this.transloco.translate('cowIntake.idealCaption', { ideal, mean: fmt(standard.populationMean) });
+  }
+
+  idealSourceFor(traitCode: string): string {
+    const standard = this.traitStandards().get(traitCode);
+    if (!standard) return '';
+    return this.transloco.translate('cowIntake.idealSources', {
+      ideal: standard.idealSource ?? '—',
+      mean: standard.meanSource ?? '—',
+    });
   }
 
   get classifiedCount(): number {

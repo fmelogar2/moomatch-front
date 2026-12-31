@@ -1,6 +1,9 @@
-<div class="py-sm">
-  <div class="flex items-center justify-between mb-1">
+<div class="py-sm" [attr.title]="idealSource || null">
+  <div class="flex items-center justify-between mb-1 gap-sm">
     <span class="text-body-sm text-on-surface-variant" [attr.data-trait]="traitCode">{{ label || traitCode }}</span>
+    @if (idealCaption) {
+      <span class="ml-auto text-body-sm text-outline" data-testid="ideal-caption">{{ idealCaption }}</span>
+    }
     <span class="font-data-mono text-data-mono text-primary bg-primary-container/10 px-xs rounded">{{ value }}</span>
   </div>
 
@@ -10,6 +13,13 @@
         class="sweet-spot absolute h-2 rounded-full bg-secondary/25 pointer-events-none"
         [style.left]="sweetSpotStyle.left"
         [style.width]="sweetSpotStyle.width"
+      ></div>
+    }
+    @if (averageLeft; as left) {
+      <div
+        class="breed-average absolute h-4 w-0.5 -translate-x-1/2 bg-on-surface-variant/60 pointer-events-none"
+        data-testid="breed-average"
+        [style.left]="left"
       ></div>
     }
     <input

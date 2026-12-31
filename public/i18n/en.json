@@ -143,7 +143,7 @@
       "health": "Health Events"
     },
     "linearClassification": "Linear Classification (1-9 Scale)",
-    "sweetSpotHint": "Target 'Sweet Spots' shown in green based on selected objective.",
+    "sweetSpotHint": "Green band: breed ideal (WHFF). Thin mark: breed average. Hover a trait for the sources.",
     "category": {
       "frame": "Frame Traits",
       "dairyStrength": "Dairy Strength Traits",
@@ -232,7 +232,10 @@
       "damRegistryId": "Dam",
       "paternalGrandsireRegistryId": "Paternal grandsire",
       "maternalGrandsireRegistryId": "Maternal grandsire"
-    }
+    },
+    "idealCaption": "Ideal {{ideal}} · breed avg {{mean}}",
+    "idealCaptionNoMean": "Ideal {{ideal}}",
+    "idealSources": "Ideal: {{ideal}}. Average: {{mean}}."
   },
   "cowImport": {
     "title": "Bulk Cow Import",

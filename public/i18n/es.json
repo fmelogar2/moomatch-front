@@ -304,7 +304,9 @@
       "invalidOption": "{{column}}: '{{value}}' no es una de {{allowed}}.",
       "duplicateIdentifier": "identificacion: duplicada, aparece primero en la fila {{firstRow}}.",
       "statusRequired": "{{column}}: obligatorio cuando hay fecha de último parto o días abiertos."
-    }
+    },
+    "importValidTo": "Importar {{count}} vacas válidas a {{herd}}",
+    "herdRequired": "Elige el rebaño al que van las vacas antes de importar."
   },
   "recommendationAnalysis": {
     "title": "Recomendación de Cruzamiento: Vaca {{cow}}",

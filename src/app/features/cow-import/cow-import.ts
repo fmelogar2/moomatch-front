@@ -57,6 +57,10 @@ export class CowImportComponent {
   readonly herds = signal<HerdOption[] | null>(null);
   readonly herdsError = signal(false);
   readonly herdId = signal('');
+  /** The herd the cows will go to, named on the import button so it is never a surprise. */
+  readonly selectedHerdName = computed(
+    () => this.herds()?.find((h) => h.id === this.herdId())?.name ?? '',
+  );
   readonly showColumns = signal(false);
   readonly dragOver = signal(false);
 

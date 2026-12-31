@@ -101,7 +101,11 @@
               {{ 'cowImport.chooseAnother' | transloco }}
             </button>
             <button type="button" [disabled]="importing() || validRows().length === 0 || !herdId()" (click)="importValid()" class="px-md py-sm font-label-caps text-label-caps bg-primary text-on-primary rounded hover:bg-primary-container transition-colors disabled:opacity-60">
-              {{ 'cowImport.importValid' | transloco: { count: validRows().length } }}
+              @if (selectedHerdName()) {
+                {{ 'cowImport.importValidTo' | transloco: { count: validRows().length, herd: selectedHerdName() } }}
+              } @else {
+                {{ 'cowImport.importValid' | transloco: { count: validRows().length } }}
+              }
             </button>
           </div>
         </div>
@@ -122,6 +126,9 @@
                 <option [value]="h.id">{{ h.name }}</option>
               }
             </select>
+            @if (!herdId()) {
+              <p class="font-body-sm text-body-sm text-on-surface-variant" data-testid="herd-required">{{ 'cowImport.herdRequired' | transloco }}</p>
+            }
           </div>
         }
         @if (importError()) {

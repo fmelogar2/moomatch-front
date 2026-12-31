@@ -304,7 +304,9 @@
       "invalidOption": "{{column}}: '{{value}}' is not one of {{allowed}}.",
       "duplicateIdentifier": "identifier: duplicated, first seen in row {{firstRow}}.",
       "statusRequired": "{{column}}: required when last calving date or days open is given."
-    }
+    },
+    "importValidTo": "Import {{count}} Valid Cows to {{herd}}",
+    "herdRequired": "Choose the herd the cows will go to before importing."
   },
   "recommendationAnalysis": {
     "title": "Mating Recommendation: Cow {{cow}}",

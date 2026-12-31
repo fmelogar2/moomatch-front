@@ -31,7 +31,9 @@ test.describe('Bulk cow import', () => {
     await expect(summary).toContainText('2 valid');
     await expect(summary).toContainText('0 with errors');
 
-    await page.getByRole('button', { name: 'Import 2 Valid Cows' }).click();
+    // The only active herd is chosen for you, and the button says where the cows go.
+    await expect(page.getByLabel('Herd', { exact: true })).toHaveValue('herd-1');
+    await page.getByRole('button', { name: 'Import 2 Valid Cows to Main Herd' }).click();
 
     await expect(page.getByRole('status')).toContainText('2 cows imported');
     await page.getByRole('link', { name: 'Go to Herds' }).click();
@@ -61,7 +63,9 @@ test.describe('Bulk cow import', () => {
 
     const importButton = page.getByRole('button', { name: 'Import 2 Valid Cows' });
     await expect(importButton).toBeDisabled();
+    await expect(page.getByTestId('herd-required')).toBeVisible();
     await page.getByLabel('Herd', { exact: true }).selectOption({ label: 'South' });
+    await expect(importButton).toHaveText('Import 2 Valid Cows to South');
     await importButton.click();
 
     await expect(page.getByRole('status')).toContainText('1 cows imported');

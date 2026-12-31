@@ -59,6 +59,21 @@ test.describe('Manual cow intake', () => {
     await expect(page.locator('#cow-id')).toHaveValue('DUPLICADA');
   });
 
+  test('names the production field that is out of range instead of sending it', async ({ adminPage: page }) => {
+    await page.locator('#cow-id').fill('CO 2001');
+    await page.getByRole('button', { name: 'Production' }).click();
+    await page.locator('input[name="somaticCellScore"]').fill('100');
+    await page.getByRole('button', { name: 'Save Cow' }).click();
+
+    await expect(page.getByRole('alert')).toHaveText(
+      'Somatic Cell Score must be between 0 and 10 (you entered 100).',
+    );
+    const sent = await page.evaluate(() =>
+      (window as unknown as { __manualIntakes: () => Promise<unknown[]> }).__manualIntakes(),
+    );
+    expect(sent).toHaveLength(0);
+  });
+
   test('discarding the draft goes back to herd management', async ({ adminPage: page }) => {
     await page.getByRole('button', { name: 'Discard Draft' }).click();
 

@@ -160,7 +160,8 @@
       "proteinPercent": "% de Proteína",
       "solidsPercent": "% de Sólidos",
       "somaticCellScore": "Puntaje de Células Somáticas",
-      "measurementBasis": "Base de Medición"
+      "measurementBasis": "Base de Medición",
+      "somaticCellScoreHint": "Puntaje (SCS) de 0 a 10, no el recuento de células. Un recuento de 100.000 células/mL equivale a 3,0."
     },
     "measurementBasis": {
       "CURRENT_TEST_DAY": "Día de Prueba Actual",
@@ -218,7 +219,9 @@
       "invalid": "El servidor rechazó los datos de la vaca. Revisa los valores.",
       "network": "No se pudo contactar al servidor.",
       "server": "No se pudo guardar la vaca. Intenta de nuevo.",
-      "herdsLoad": "No se pudieron cargar los rebaños."
+      "herdsLoad": "No se pudieron cargar los rebaños.",
+      "outOfRange": "{{field}} debe estar entre {{min}} y {{max}} (escribiste {{value}}).",
+      "invalidDetail": "El servidor rechazó los datos de la vaca: {{detail}}"
     },
     "pedigree": {
       "title": "Pedigrí",

@@ -160,7 +160,8 @@
       "proteinPercent": "Protein %",
       "solidsPercent": "Solids %",
       "somaticCellScore": "Somatic Cell Score",
-      "measurementBasis": "Measurement Basis"
+      "measurementBasis": "Measurement Basis",
+      "somaticCellScoreHint": "Score (SCS) from 0 to 10, not the cell count. A count of 100,000 cells/mL is a score of 3.0."
     },
     "measurementBasis": {
       "CURRENT_TEST_DAY": "Current Test Day",
@@ -218,7 +219,9 @@
       "invalid": "The server rejected the cow data. Check the values.",
       "network": "Could not reach the server.",
       "server": "Could not save the cow. Please try again.",
-      "herdsLoad": "Could not load herds."
+      "herdsLoad": "Could not load herds.",
+      "outOfRange": "{{field}} must be between {{min}} and {{max}} (you entered {{value}}).",
+      "invalidDetail": "The server rejected the cow data: {{detail}}"
     },
     "pedigree": {
       "title": "Pedigree",

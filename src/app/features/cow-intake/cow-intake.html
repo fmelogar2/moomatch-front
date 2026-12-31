@@ -18,7 +18,7 @@
   </header>
 
   @if (saveError(); as errorKey) {
-    <p role="alert" class="mx-xl mt-md px-md py-sm rounded bg-error-container text-on-error-container font-body-md text-body-md">{{ errorKey | transloco }}</p>
+    <p role="alert" class="mx-xl mt-md px-md py-sm rounded bg-error-container text-on-error-container font-body-md text-body-md">{{ errorKey | transloco: saveErrorParams() }}</p>
   }
   @if (savedIdentifier(); as saved) {
     <p role="status" class="mx-xl mt-md px-md py-sm rounded bg-secondary-container text-on-secondary-container font-body-md text-body-md">
@@ -192,8 +192,9 @@
               </div>
               <div>
                 <label class="block font-label-caps text-label-caps text-on-surface-variant mb-xs">{{ 'cowIntake.production.somaticCellScore' | transloco }}</label>
-                <input type="number" min="0" step="0.1" [(ngModel)]="production.somaticCellScore" name="somaticCellScore"
+                <input type="number" min="0" max="10" step="0.1" [(ngModel)]="production.somaticCellScore" name="somaticCellScore"
                   class="w-full font-data-mono text-data-mono bg-surface-container-low border border-outline-variant rounded px-sm py-sm focus:border-primary focus:ring-1 focus:ring-primary outline-none" />
+                <p class="mt-xs font-body-sm text-body-sm text-on-surface-variant">{{ 'cowIntake.production.somaticCellScoreHint' | transloco }}</p>
               </div>
               <div>
                 <label class="block font-label-caps text-label-caps text-on-surface-variant mb-xs">{{ 'cowIntake.production.measurementBasis' | transloco }}</label>

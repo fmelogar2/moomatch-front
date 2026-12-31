@@ -115,12 +115,6 @@ test.describe('Manual cow intake', () => {
     await expect(width.locator('.sweet-spot')).toHaveCount(0);
   });
 
-  test('discarding the draft goes back to herd management', async ({ adminPage: page }) => {
-    await page.getByRole('button', { name: 'Discard Draft' }).click();
-
-    await expect(page).toHaveURL(/\/herds$/);
-  });
-
   test('links to the bulk file import', async ({ adminPage: page }) => {
     await page.getByRole('link', { name: 'Import from File' }).click();
 

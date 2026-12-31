@@ -6,6 +6,7 @@ import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
 import { BulkIntakeResult, CowIntakeService, HerdOption } from '../cow-intake/cow-intake.service';
 import {
   IMPORT_COLUMNS,
+  TEMPLATE_COLUMNS,
   ImportColumn,
   TemplateLang,
   buildCsvTemplate,
@@ -202,17 +203,17 @@ export class CowImportComponent {
     const header = templateHeader(lang).map((value) => ({ value, fontWeight: 'bold' as const }));
     // Dates as real date cells so Excel shows them in the user's own date format.
     const example = templateExampleRow('en').map((value, i) =>
-      IMPORT_COLUMNS[i].type === 'date'
+      TEMPLATE_COLUMNS[i].type === 'date'
         ? {
             value: new Date(`${value}T00:00:00Z`),
             type: Date,
             format: lang === 'es' ? 'dd/mm/yyyy' : 'yyyy-mm-dd',
           }
-        : { value: IMPORT_COLUMNS[i].type === 'enum' ? optionLabel(String(value), lang) : value },
+        : { value: TEMPLATE_COLUMNS[i].type === 'enum' ? optionLabel(String(value), lang) : value },
     );
     const blob = await writeXlsxFile([header, example], {
       sheet: lang === 'es' ? 'vacas' : 'cows',
-      columns: IMPORT_COLUMNS.map((c) => ({
+      columns: TEMPLATE_COLUMNS.map((c) => ({
         width: Math.max(12, columnHeader(c, lang).length + 2),
       })),
     }).toBlob();

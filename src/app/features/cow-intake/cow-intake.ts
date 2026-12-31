@@ -2,7 +2,8 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { TranslocoModule } from '@jsverse/transloco';
+import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
+import { SCC_MAX, SCC_MIN, parseCellCount, sccToScs } from './somatic-cells';
 import { TraitSliderComponent } from '../../shared/ui/trait-slider/trait-slider';
 import {
   BreedingObjectiveCode,
@@ -36,6 +37,16 @@ const SWEET_SPOTS: Record<string, [number, number]> = {
   BODY_CONDITION_SCORE: [4, 6],
 };
 
+/** Same ranges the server validates (BulkCowIntakeRequest), checked first so the user sees which field to fix. */
+const PRODUCTION_RANGES: { field: keyof CowIntakeComponent['production']; min: number; max: number }[] = [
+  { field: 'lactationNumber', min: 1, max: 20 },
+  { field: 'daysInMilk', min: 0, max: 1000 },
+  { field: 'milkYieldKg', min: 0, max: 100000 },
+  { field: 'fatPercent', min: 0, max: 100 },
+  { field: 'proteinPercent', min: 0, max: 100 },
+  { field: 'solidsPercent', min: 0, max: 100 },
+];
+
 const CATEGORY_LABEL_KEY: Record<TraitCategory, string> = {
   FRAME: 'cowIntake.category.frame',
   DAIRY_STRENGTH: 'cowIntake.category.dairyStrength',
@@ -59,6 +70,7 @@ const CATEGORY_LABEL_KEY: Record<TraitCategory, string> = {
 export class CowIntakeComponent implements OnInit {
   private readonly cowIntakeService = inject(CowIntakeService);
   private readonly router = inject(Router);
+  private readonly transloco = inject(TranslocoService);
 
   readonly traitDefinitions = signal<TraitDefinition[]>([]);
   readonly activeTab = signal<IntakeTab>('linear');
@@ -67,6 +79,8 @@ export class CowIntakeComponent implements OnInit {
   readonly herdsLoadFailed = signal(false);
   /** Transloco key of the save error, or null. */
   readonly saveError = signal<string | null>(null);
+  /** Values interpolated into the save error message (field, range, server detail). */
+  readonly saveErrorParams = signal<Record<string, string | number>>({});
   /** Identifier of the cow just saved, for the confirmation banner. */
   readonly savedIdentifier = signal<string | null>(null);
 
@@ -91,6 +105,17 @@ export class CowIntakeComponent implements OnInit {
     somaticCellScore: null as number | null,
     measurementBasis: 'CURRENT_TEST_DAY' as MeasurementBasis,
   };
+
+  /** Somatic cell count as typed (cells/mL, "125.000"); converted to the score on save. */
+  somaticCellCount = '';
+
+  /** Live score shown under the count, or null while the count is blank or not valid. */
+  scsPreview(): string | null {
+    const count = this.somaticCellCount.trim() ? parseCellCount(this.somaticCellCount) : null;
+    return count !== null && count >= SCC_MIN && count <= SCC_MAX
+      ? sccToScs(count).toLocaleString(this.transloco.getActiveLang())
+      : null;
+  }
 
   reproductiveStatus = {
     status: 'OPEN' as ReproductiveStatusCode,
@@ -195,12 +220,46 @@ export class CowIntakeComponent implements OnInit {
       this.saveError.set('cowIntake.errors.identifierRequired');
       return;
     }
+    for (const { field, min, max } of PRODUCTION_RANGES) {
+      const value = this.production[field] as number | null;
+      if (value !== null && (value < min || value > max)) {
+        this.saveErrorParams.set({ field: this.transloco.translate('cowIntake.production.' + field), min, max, value });
+        this.saveError.set('cowIntake.errors.outOfRange');
+        this.activeTab.set('production');
+        return;
+      }
+    }
+    let somaticCellScore: number | null = null;
+    if (this.somaticCellCount.trim()) {
+      const count = parseCellCount(this.somaticCellCount);
+      if (count === null || count < SCC_MIN || count > SCC_MAX) {
+        const lang = this.transloco.getActiveLang();
+        this.saveErrorParams.set({
+          field: this.transloco.translate('cowIntake.production.somaticCellCount'),
+          min: SCC_MIN.toLocaleString(lang),
+          max: SCC_MAX.toLocaleString(lang),
+          value: this.somaticCellCount.trim(),
+        });
+        this.saveError.set('cowIntake.errors.outOfRange');
+        this.activeTab.set('production');
+        return;
+      }
+      somaticCellScore = sccToScs(count);
+    }
+    const daysOpen = this.reproductiveStatus.daysOpen;
+    if (daysOpen !== null && (daysOpen < 0 || daysOpen > 1000)) {
+      this.saveErrorParams.set({ field: this.transloco.translate('cowIntake.reproductive.daysOpen'), min: 0, max: 1000, value: daysOpen });
+      this.saveError.set('cowIntake.errors.outOfRange');
+      this.activeTab.set('reproductive');
+      return;
+    }
     if (this.healthEvents.some((event) => !event.occurredAt)) {
       this.saveError.set('cowIntake.errors.healthDateRequired');
       this.activeTab.set('health');
       return;
     }
     this.saveError.set(null);
+    this.saveErrorParams.set({});
     this.saving.set(true);
     const linearClassifications: Record<string, number> = {};
     for (const code of this.touchedTraits) {
@@ -213,7 +272,7 @@ export class CowIntakeComponent implements OnInit {
         dateOfBirth: this.dateOfBirth || null,
         objective: this.objective,
         linearClassifications,
-        production: { ...this.production },
+        production: { ...this.production, somaticCellScore },
         reproductiveStatus: { ...this.reproductiveStatus },
         healthEvents: this.healthEvents.map((event) => ({ ...event })),
         pedigree: this.pedigreeInput(),
@@ -226,11 +285,13 @@ export class CowIntakeComponent implements OnInit {
         },
         error: (err: HttpErrorResponse) => {
           this.saving.set(false);
+          const detail = typeof err.error?.message === 'string' ? err.error.message : '';
+          this.saveErrorParams.set({ detail });
           this.saveError.set(
             err.status === 409
               ? 'cowIntake.errors.conflict'
               : err.status === 400
-                ? 'cowIntake.errors.invalid'
+                ? detail ? 'cowIntake.errors.invalidDetail' : 'cowIntake.errors.invalid'
                 : err.status === 0
                   ? 'cowIntake.errors.network'
                   : 'cowIntake.errors.server',
@@ -267,6 +328,7 @@ export class CowIntakeComponent implements OnInit {
       somaticCellScore: null,
       measurementBasis: 'CURRENT_TEST_DAY',
     };
+    this.somaticCellCount = '';
     this.reproductiveStatus = { status: 'OPEN', lastCalvingDate: null, daysOpen: null };
     this.healthEvents = [];
     this.pedigree = { sireRegistryId: '', damRegistryId: '', paternalGrandsireRegistryId: '', maternalGrandsireRegistryId: '' };

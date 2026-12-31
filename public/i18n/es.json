@@ -160,7 +160,10 @@
       "proteinPercent": "% de Proteína",
       "solidsPercent": "% de Sólidos",
       "somaticCellScore": "Puntaje de Células Somáticas",
-      "measurementBasis": "Base de Medición"
+      "measurementBasis": "Base de Medición",
+      "somaticCellCount": "Recuento de Células Somáticas (células/mL)",
+      "somaticCellCountHint": "Escribe el recuento tal como lo mide la finca, p. ej. 125.000. La app lo convierte al puntaje (SCS) con el que se compara con los toros.",
+      "scsPreview": "Equivale a SCS {{scs}}"
     },
     "measurementBasis": {
       "CURRENT_TEST_DAY": "Día de Prueba Actual",
@@ -218,7 +221,9 @@
       "invalid": "El servidor rechazó los datos de la vaca. Revisa los valores.",
       "network": "No se pudo contactar al servidor.",
       "server": "No se pudo guardar la vaca. Intenta de nuevo.",
-      "herdsLoad": "No se pudieron cargar los rebaños."
+      "herdsLoad": "No se pudieron cargar los rebaños.",
+      "outOfRange": "{{field}} debe estar entre {{min}} y {{max}} (escribiste {{value}}).",
+      "invalidDetail": "El servidor rechazó los datos de la vaca: {{detail}}"
     },
     "pedigree": {
       "title": "Pedigrí",
@@ -256,7 +261,8 @@
       "integer": "Entero",
       "decimal": "Decimal",
       "enum": "Opción",
-      "trait": "Rasgo 1–9"
+      "trait": "Rasgo 1–9",
+      "cellCount": "Recuento (células/mL)"
     },
     "dropTitle": "2. Arrastra tu archivo aquí o haz clic para elegirlo",
     "dropHint": ".csv o .xlsx — se lee la primera hoja",

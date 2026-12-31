@@ -1,4 +1,5 @@
 import { TRAIT_CODES } from '../cow-intake/cow-intake.service';
+import { SCC_MAX, SCC_MIN } from '../cow-intake/somatic-cells';
 
 /**
  * Bulk cow import file format (CSV or XLSX). One row per cow, first row is the header.
@@ -11,7 +12,8 @@ import { TRAIT_CODES } from '../cow-intake/cow-intake.service';
  *
  * The full human-readable spec lives in docs/cow-import-format.md; keep both in sync.
  */
-export type ImportColumnType = 'text' | 'date' | 'integer' | 'decimal' | 'enum' | 'trait';
+export type ImportColumnType =
+  'text' | 'date' | 'integer' | 'decimal' | 'enum' | 'trait' | 'cellCount';
 
 export interface ImportColumn {
   /** Canonical header written in the downloadable template. */
@@ -25,6 +27,8 @@ export interface ImportColumn {
   allowed?: readonly string[];
   /** Example value used in the template's sample row. */
   example: string | number;
+  /** Still read from files, but left out of the downloadable template. */
+  legacy?: boolean;
 }
 
 export const OBJECTIVE_CODES = ['TPI', 'FERTILITY', 'HEALTH', 'MILK', 'SHOW'] as const;
@@ -197,12 +201,23 @@ export const IMPORT_COLUMNS: ImportColumn[] = [
     example: 12.4,
   },
   {
+    // As the farm records it (cells/mL); the parser converts it to the score (SCS).
+    key: 'somatic_cell_count',
+    aliases: ['recuento_celulas_somaticas', 'rcs', 'scc'],
+    type: 'cellCount',
+    min: SCC_MIN,
+    max: SCC_MAX,
+    example: 125000,
+  },
+  {
+    // Older files that already carry the score. Ignored when the count is present.
     key: 'somatic_cell_score',
     aliases: ['puntaje_celulas_somaticas', 'scs'],
     type: 'decimal',
     min: 0,
     max: 10,
-    example: 2.1,
+    example: 3.32,
+    legacy: true,
   },
   {
     key: 'measurement_basis',
@@ -283,8 +298,11 @@ export function columnByKey(key: string): ImportColumn | undefined {
   return COLUMN_BY_KEY.get(key);
 }
 
+/** Columns written to the downloadable template (legacy ones are still read, not offered). */
+export const TEMPLATE_COLUMNS: ImportColumn[] = IMPORT_COLUMNS.filter((c) => !c.legacy);
+
 export function templateHeader(lang: TemplateLang = 'en'): string[] {
-  return IMPORT_COLUMNS.map((c) => columnHeader(c, lang));
+  return TEMPLATE_COLUMNS.map((c) => columnHeader(c, lang));
 }
 
 /**
@@ -292,7 +310,7 @@ export function templateHeader(lang: TemplateLang = 'en'): string[] {
  * Spanish uses DD/MM/AAAA dates, decimal comma and Spanish option values, as Excel in Spanish would.
  */
 export function templateExampleRow(lang: TemplateLang = 'en'): (string | number)[] {
-  return IMPORT_COLUMNS.map((c) => {
+  return TEMPLATE_COLUMNS.map((c) => {
     if (c.type === 'enum') return optionLabel(String(c.example), lang);
     if (lang === 'es' && c.type === 'date') {
       const [y, m, d] = String(c.example).split('-');

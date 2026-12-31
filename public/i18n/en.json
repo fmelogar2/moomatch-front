@@ -160,7 +160,10 @@
       "proteinPercent": "Protein %",
       "solidsPercent": "Solids %",
       "somaticCellScore": "Somatic Cell Score",
-      "measurementBasis": "Measurement Basis"
+      "measurementBasis": "Measurement Basis",
+      "somaticCellCount": "Somatic Cell Count (cells/mL)",
+      "somaticCellCountHint": "Type the count as the farm records it, e.g. 125,000. The app converts it to the score (SCS) used to compare with bulls.",
+      "scsPreview": "Equals SCS {{scs}}"
     },
     "measurementBasis": {
       "CURRENT_TEST_DAY": "Current Test Day",
@@ -218,7 +221,9 @@
       "invalid": "The server rejected the cow data. Check the values.",
       "network": "Could not reach the server.",
       "server": "Could not save the cow. Please try again.",
-      "herdsLoad": "Could not load herds."
+      "herdsLoad": "Could not load herds.",
+      "outOfRange": "{{field}} must be between {{min}} and {{max}} (you entered {{value}}).",
+      "invalidDetail": "The server rejected the cow data: {{detail}}"
     },
     "pedigree": {
       "title": "Pedigree",
@@ -256,7 +261,8 @@
       "integer": "Integer",
       "decimal": "Decimal",
       "enum": "Option",
-      "trait": "Trait 1–9"
+      "trait": "Trait 1–9",
+      "cellCount": "Cell count (cells/mL)"
     },
     "dropTitle": "2. Drop your file here or click to choose",
     "dropHint": ".csv or .xlsx — first sheet is read",

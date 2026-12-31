@@ -115,6 +115,22 @@ test.describe('Manual cow intake', () => {
     await expect(width.locator('.sweet-spot')).toHaveCount(0);
   });
 
+  test('clearing the form keeps the herd and objective', async ({ adminPage: page }) => {
+    await page.locator('#cow-id').fill('CO 3001');
+    await page.locator('#sire').fill('HO840003283437601');
+    await page.getByRole('button', { name: 'Production' }).click();
+    await page.getByTestId('somatic-cell-count').fill('125.000');
+    const herd = await page.locator('#herd').inputValue();
+
+    await page.getByRole('button', { name: 'Clear Form' }).click();
+
+    await expect(page.locator('#cow-id')).toHaveValue('');
+    await expect(page.locator('#sire')).toHaveValue('');
+    await expect(page.locator('#herd')).toHaveValue(herd);
+    await page.getByRole('button', { name: 'Production' }).click();
+    await expect(page.getByTestId('somatic-cell-count')).toHaveValue('');
+  });
+
   test('links to the bulk file import', async ({ adminPage: page }) => {
     await page.getByRole('link', { name: 'Import from File' }).click();
 

@@ -330,6 +330,14 @@ export class CowIntakeComponent implements OnInit {
     return Object.values(pedigree).some((v) => v !== null) ? pedigree : null;
   }
 
+  /** "Clear form" button: starts the cow over, keeping the herd and objective. */
+  clearForm(): void {
+    this.saveError.set(null);
+    this.saveErrorParams.set({});
+    this.savedIdentifier.set(null);
+    this.resetForm();
+  }
+
   /** Clears the cow's own data and keeps the herd and objective, so the next cow is quick to enter. */
   private resetForm(): void {
     this.identifier = '';

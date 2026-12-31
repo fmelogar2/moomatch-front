@@ -234,7 +234,8 @@
     },
     "idealCaption": "Ideal {{ideal}} · prom. raza {{mean}}",
     "idealCaptionNoMean": "Ideal {{ideal}}",
-    "idealSources": "Ideal: {{ideal}}. Promedio: {{mean}}."
+    "idealSources": "Ideal: {{ideal}}. Promedio: {{mean}}.",
+    "clearForm": "Limpiar Formulario"
   },
   "cowImport": {
     "title": "Carga masiva de vacas",

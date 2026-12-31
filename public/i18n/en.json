@@ -234,7 +234,8 @@
     },
     "idealCaption": "Ideal {{ideal}} · breed avg {{mean}}",
     "idealCaptionNoMean": "Ideal {{ideal}}",
-    "idealSources": "Ideal: {{ideal}}. Average: {{mean}}."
+    "idealSources": "Ideal: {{ideal}}. Average: {{mean}}.",
+    "clearForm": "Clear Form"
   },
   "cowImport": {
     "title": "Bulk Cow Import",

@@ -14,7 +14,8 @@
     "programConfiguration": "Program Configuration",
     "userManagement": "User Management",
     "logout": "Log Out",
-    "platformAdmin": "Platform Administration"
+    "platformAdmin": "Platform Administration",
+    "cows": "Cows"
   },
   "login": {
     "welcomeBack": "Welcome Back",
@@ -755,5 +756,45 @@
       "mid": "Intermediate",
       "high": "Grossly fat"
     }
+  },
+  "cowRecord": {
+    "title": "Cow {{identifier}}",
+    "subtitle": "Review and correct the cow's data. Traits and production you change are stored as a new record; the history is kept.",
+    "backToList": "Back to the cow list",
+    "save": "Save Changes",
+    "saved": "Changes to {{identifier}} saved.",
+    "loadError": "The cow could not be loaded. Reload the page.",
+    "statusNotRecorded": "Not recorded",
+    "healthOnFile": "Events on file",
+    "newHealthEvents": "New events"
+  },
+  "cowList": {
+    "title": "Cows",
+    "subtitle": "Look up each herd's cows and open a cow's record to view or correct her data.",
+    "herd": "Herd",
+    "chooseHerd": "Choose a herd",
+    "inactive": "inactive",
+    "search": "Search by ID or name",
+    "empty": "This herd has no cows yet.",
+    "noMatch": "No cow matches the search.",
+    "loadError": "The cows could not be loaded.",
+    "count": "{{count}} cows",
+    "newCow": "Enter Cow",
+    "col": {
+      "identifier": "ID",
+      "name": "Name",
+      "dob": "Born",
+      "objective": "Objective",
+      "pedigree": "Pedigree",
+      "open": ""
+    },
+    "pedigree": {
+      "none": "No pedigree",
+      "sire": "Sire",
+      "dam": "Dam",
+      "pgs": "Paternal grandsire",
+      "mgs": "Maternal grandsire"
+    },
+    "openRecord": "Open record"
   }
 }

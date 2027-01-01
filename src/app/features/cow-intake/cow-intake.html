@@ -1,18 +1,28 @@
 <div class="flex flex-col min-h-full">
   <header class="px-xl py-lg border-b border-outline-variant bg-surface-container-lowest sticky top-0 z-10 flex justify-between items-end flex-wrap gap-md">
     <div>
-      <h1 class="font-display-lg text-display-lg text-on-surface mb-1">{{ 'cowIntake.title' | transloco }}</h1>
-      <p class="font-body-md text-body-md text-on-surface-variant">{{ 'cowIntake.subtitle' | transloco }}</p>
+      @if (isEdit) {
+        <a routerLink="/cows" [queryParams]="{ herdId: herdId || null }" class="font-body-sm text-body-sm text-primary hover:underline flex items-center gap-xs mb-xs">
+          <span class="material-symbols-outlined text-[18px]">arrow_back</span>{{ 'cowRecord.backToList' | transloco }}
+        </a>
+        <h1 class="font-display-lg text-display-lg text-on-surface mb-1">{{ 'cowRecord.title' | transloco: { identifier: savedName() } }}</h1>
+        <p class="font-body-md text-body-md text-on-surface-variant">{{ 'cowRecord.subtitle' | transloco }}</p>
+      } @else {
+        <h1 class="font-display-lg text-display-lg text-on-surface mb-1">{{ 'cowIntake.title' | transloco }}</h1>
+        <p class="font-body-md text-body-md text-on-surface-variant">{{ 'cowIntake.subtitle' | transloco }}</p>
+      }
     </div>
     <div class="flex gap-md">
+      @if (!isEdit) {
       <button type="button" [disabled]="saving()" (click)="clearForm()" class="px-md py-sm font-label-caps text-label-caps text-primary border border-outline rounded hover:bg-surface-container-low transition-colors flex items-center gap-xs">
         <span class="material-symbols-outlined text-[18px]">restart_alt</span>{{ 'cowIntake.clearForm' | transloco }}
       </button>
       <a routerLink="/cows/import" class="px-md py-sm font-label-caps text-label-caps text-primary border border-outline rounded hover:bg-surface-container-low transition-colors flex items-center gap-xs">
         <span class="material-symbols-outlined text-[18px]">upload_file</span>{{ 'cowIntake.importFromFile' | transloco }}
       </a>
+      }
       <button type="button" [disabled]="saving()" (click)="save()" class="px-md py-sm font-label-caps text-label-caps bg-primary text-on-primary rounded hover:bg-primary-container transition-colors disabled:opacity-60">
-        {{ (saving() ? 'cowIntake.saving' : 'cowIntake.save') | transloco }}
+        {{ (saving() ? 'cowIntake.saving' : isEdit ? 'cowRecord.save' : 'cowIntake.save') | transloco }}
       </button>
     </div>
   </header>
@@ -22,8 +32,12 @@
   }
   @if (savedIdentifier(); as saved) {
     <p role="status" class="mx-xl mt-md px-md py-sm rounded bg-secondary-container text-on-secondary-container font-body-md text-body-md">
-      {{ 'cowIntake.saved' | transloco: { identifier: saved } }}
+      {{ (isEdit ? 'cowRecord.saved' : 'cowIntake.saved') | transloco: { identifier: saved } }}
     </p>
+  }
+
+  @if (loadFailed()) {
+    <p role="alert" class="mx-xl mt-md px-md py-sm rounded bg-error-container text-on-error-container font-body-md text-body-md">{{ 'cowRecord.loadError' | transloco }}</p>
   }
 
   <div class="p-xl max-w-container-max mx-auto w-full grid grid-cols-12 gap-lg flex-grow">
@@ -35,7 +49,7 @@
         <div class="flex flex-col gap-md">
           <div>
             <label class="block font-label-caps text-label-caps text-on-surface-variant mb-xs" for="herd">{{ 'cowIntake.herdLabel' | transloco }}</label>
-            <select id="herd" name="herd" [(ngModel)]="herdId"
+            <select id="herd" name="herd" [(ngModel)]="herdId" [disabled]="isEdit"
               class="w-full font-body-md text-body-md bg-surface-container-low border border-outline-variant rounded px-sm py-sm focus:border-primary focus:ring-1 focus:ring-primary outline-none text-on-surface">
               <option value="" disabled>{{ 'cowIntake.selectHerd' | transloco }}</option>
               @for (herd of herds(); track herd.id) {
@@ -222,8 +236,9 @@
                 <label class="block font-label-caps text-label-caps text-on-surface-variant mb-xs">{{ 'cowIntake.reproductive.status' | transloco }}</label>
                 <select [(ngModel)]="reproductiveStatus.status" name="reproStatus"
                   class="w-full font-body-md text-body-md bg-surface-container-low border border-outline-variant rounded px-sm py-sm focus:border-primary focus:ring-1 focus:ring-primary outline-none text-on-surface">
+                  <option [ngValue]="null">{{ 'cowRecord.statusNotRecorded' | transloco }}</option>
                   @for (status of reproductiveStatusOptions; track status) {
-                    <option [value]="status">{{ 'cowIntake.reproductiveStatus.' + status | transloco }}</option>
+                    <option [ngValue]="status">{{ 'cowIntake.reproductiveStatus.' + status | transloco }}</option>
                   }
                 </select>
               </div>
@@ -248,6 +263,18 @@
                 {{ 'cowIntake.health.addEvent' | transloco }}
               </button>
             </div>
+            @if (isEdit && existingHealthEvents().length > 0) {
+              <h3 class="font-label-caps text-label-caps text-on-surface-variant mb-xs">{{ 'cowRecord.healthOnFile' | transloco }}</h3>
+              <ul class="mb-md divide-y divide-outline-variant border border-outline-variant rounded-lg" data-testid="health-on-file">
+                @for (event of existingHealthEvents(); track event.id) {
+                  <li class="px-md py-sm flex justify-between font-body-sm text-body-sm">
+                    <span>{{ 'cowIntake.healthEventType.' + event.eventType | transloco }}@if (event.severity) { · {{ 'cowIntake.severity.' + event.severity | transloco }}}</span>
+                    <span class="font-data-mono">{{ eventDate(event.occurredAt) }}</span>
+                  </li>
+                }
+              </ul>
+              <h3 class="font-label-caps text-label-caps text-on-surface-variant mb-xs">{{ 'cowRecord.newHealthEvents' | transloco }}</h3>
+            }
             @if (healthEvents.length === 0) {
               <p class="font-body-sm text-body-sm text-on-surface-variant">{{ 'cowIntake.health.empty' | transloco }}</p>
             }

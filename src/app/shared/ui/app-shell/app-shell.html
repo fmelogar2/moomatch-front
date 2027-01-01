@@ -23,6 +23,7 @@
         <a
           [routerLink]="item.path"
           routerLinkActive="bg-white/10 border-r-4 border-secondary"
+          [routerLinkActiveOptions]="{ exact: item.exact ?? false }"
           class="flex items-center gap-sm px-lg py-2 text-body-md hover:bg-white/5 transition-colors"
         >
           <span class="material-symbols-outlined text-[20px]">{{ item.icon }}</span>

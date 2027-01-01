@@ -4,6 +4,7 @@ import { expect, mockBackend, signIn, test } from './support/fixtures';
 const SCREENS = [
   { nav: 'Dashboard', url: /\/dashboard$/, heading: 'Dashboard' },
   { nav: 'Herd Management', url: /\/herds$/, heading: 'Herd Management' },
+  { nav: 'Cows', url: /\/cows\?herdId=herd-1$/, heading: 'Cows' },
   { nav: 'Cow Intake', url: /\/cows\/intake$/, heading: 'Manual Cow Intake' },
   { nav: 'New Recommendation', url: /\/recommendations\/new$/, heading: 'New Recommendation' },
   {

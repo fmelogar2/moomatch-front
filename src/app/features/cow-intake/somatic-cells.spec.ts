@@ -1,4 +1,4 @@
-import { parseCellCount, sccToScs } from './somatic-cells';
+import { parseCellCount, sccToScs, scsToScc } from './somatic-cells';
 
 describe('somatic cells', () => {
   it('converts the count to the linear score', () => {
@@ -21,5 +21,13 @@ describe('somatic cells', () => {
     expect(parseCellCount('3,5')).toBe(35);
     expect(parseCellCount('abc')).toBeNull();
     expect(parseCellCount(3.5)).toBeNull();
+  });
+});
+
+describe('scsToScc', () => {
+  it('shows a saved score as the count it stands for', () => {
+    expect(scsToScc(3.32)).toBe(125000);
+    expect(scsToScc(3)).toBe(100000);
+    expect(scsToScc(4.2)).toBe(230000);
   });
 });

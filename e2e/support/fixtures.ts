@@ -185,6 +185,17 @@ export async function mockBackend(page: Page, options: MockBackendOptions = {}):
   // Bodies of POST /api/cows/manual, exposed to tests through window.__manualIntakes.
   const manualIntakes: unknown[] = [];
   await page.exposeFunction('__manualIntakes', () => manualIntakes);
+  // Bodies of PUT /api/cows/{id}, exposed through window.__cowUpdates.
+  const cowUpdates: unknown[] = [];
+  await page.exposeFunction('__cowUpdates', () => cowUpdates);
+  // The record screen of cow-1: what GET /api/cows/cow-1/details answers (PUT replaces it).
+  let cowDetails: Record<string, unknown> = {
+    cow: { ...MATING.cows[0], dateOfBirth: '2021-03-15', dataSource: 'MANUAL_ENTRY' },
+    linearClassifications: { STATURE: 6, UDDER_DEPTH: 8 },
+    production: { lactationNumber: 2, daysInMilk: 140, milkYieldKg: 31, fatPercent: 3.7, proteinPercent: 3.2, solidsPercent: null, somaticCellScore: 3.32, measurementBasis: 'LACTATION_AVERAGE' },
+    reproductiveStatus: { status: 'FRESH', lastCalvingDate: '2026-09-15T00:00:00Z', daysOpen: null, eligibleForMating: true },
+    healthEvents: [{ id: 'h1', eventType: 'MASTITIS', severity: 'MILD', occurredAt: '2026-11-02T00:00:00Z' }],
+  };
 
   // Mutable per test, so a herd created through POST /api/herds shows up in the next GET.
   const herds: Record<string, unknown>[] = [
@@ -220,6 +231,21 @@ export async function mockBackend(page: Page, options: MockBackendOptions = {}):
     const mating = /\/api\/(recommendations|bulls|herd-optimization)/.test(path);
     if (mating && options.matingDown) {
       return reply({ message: 'down' }, 503);
+    }
+    if (path.endsWith('/api/cows/cow-1/details')) {
+      return reply(cowDetails);
+    }
+    if (path.endsWith('/api/cows/cow-1') && method === 'PUT') {
+      const body = route.request().postDataJSON() as { cow: Record<string, unknown>; healthEvents: unknown[] };
+      cowUpdates.push(body);
+      if (body.cow['identifier'] === 'CO 1002') {
+        return reply({ message: 'This herd already has a cow with identifier CO 1002.' }, 409);
+      }
+      cowDetails = {
+        ...cowDetails,
+        cow: { ...(cowDetails['cow'] as object), identifier: body.cow['identifier'], pedigree: body.cow['pedigree'] },
+      };
+      return reply(cowDetails);
     }
     const cow = path.match(/\/api\/cows\/(cow-\d)$/);
     if (cow) {

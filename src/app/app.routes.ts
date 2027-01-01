@@ -22,12 +22,21 @@ export const routes: Routes = [
         loadComponent: () => import('./features/herd/herd-list/herd-list').then((m) => m.HerdListComponent),
       },
       {
+        path: 'cows',
+        pathMatch: 'full',
+        loadComponent: () => import('./features/cow-list/cow-list').then((m) => m.CowListComponent),
+      },
+      {
         path: 'cows/intake',
         loadComponent: () => import('./features/cow-intake/cow-intake').then((m) => m.CowIntakeComponent),
       },
       {
         path: 'cows/import',
         loadComponent: () => import('./features/cow-import/cow-import').then((m) => m.CowImportComponent),
+      },
+      {
+        path: 'cows/:cowId',
+        loadComponent: () => import('./features/cow-intake/cow-intake').then((m) => m.CowIntakeComponent),
       },
       {
         path: 'recommendations/history',

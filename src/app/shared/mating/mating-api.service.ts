@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, forkJoin, map, of } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { PedigreeIds } from './kinship-gap';
 
 export type ObjectiveCode = 'TPI' | 'FERTILITY' | 'HEALTH' | 'MILK' | 'SHOW';
 export const OBJECTIVES: readonly ObjectiveCode[] = ['TPI', 'MILK', 'FERTILITY', 'HEALTH', 'SHOW'];
@@ -23,6 +24,7 @@ export interface Cow {
   identifier: string;
   registrationName: string | null;
   breedingObjective: ObjectiveCode | null;
+  pedigree?: PedigreeIds | null;
 }
 
 /** BullProfile. Null means the source does not publish the value. */
@@ -35,6 +37,7 @@ export interface Bull {
   /** 0-1 */
   reliability: number | null;
   semenInventory: number | null;
+  pedigree?: PedigreeIds | null;
 }
 
 /** One reason for or against a bull (F-2). */

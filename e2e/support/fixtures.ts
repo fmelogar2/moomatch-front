@@ -101,7 +101,7 @@ const candidate = (bullId: string, fitScore: number, inbreedingCoefficient: numb
 /** Backend answers of the recommendation and herd-optimization screens. */
 const MATING = {
   cows: [
-    { id: 'cow-1', herdId: 'herd-1', identifier: 'CO 1001', registrationName: null, breedingObjective: 'MILK' },
+    { id: 'cow-1', herdId: 'herd-1', identifier: 'CO 1001', registrationName: null, breedingObjective: 'MILK', pedigree: { sireRegistryId: 'HO840003258825379' } },
     { id: 'cow-2', herdId: 'herd-1', identifier: 'CO 1002', registrationName: 'LUNA', breedingObjective: null },
     { id: 'cow-3', herdId: 'herd-1', identifier: 'CO 1003', registrationName: null, breedingObjective: null },
   ],

@@ -5,6 +5,7 @@ import { forkJoin, map, of, switchMap } from 'rxjs';
 import { downloadCsv } from '../../../shared/csv';
 import { Bull, Cow, MatingApiService, TraitExplanation } from '../../../shared/mating/mating-api.service';
 import { ErrorMessagePipe, formatDateTime, formatPercent, translateReason } from '../../../shared/mating/mating-messages';
+import { kinshipGapKey } from '../../../shared/mating/kinship-gap';
 import { TraitExplanationsComponent } from '../../../shared/mating/trait-explanations';
 import { StatCardComponent } from '../../../shared/ui/stat-card/stat-card';
 import { HerdOptimizationService, MatingPlan, OptimizationJob } from '../herd-optimization.service';
@@ -16,6 +17,8 @@ export interface AssignmentRow {
   registryId: string;
   fitScore: number | null;
   inbreeding: number | null;
+  /** i18n key saying whose pedigree line is missing when there is no inbreeding figure. */
+  kinshipGap: string;
   explanation: TraitExplanation[];
 }
 
@@ -30,6 +33,7 @@ const POLL_MS = 3000;
 /** Joins the plan (ids only) with the names of its cows and bulls. A cow deleted since then keeps her id. */
 export function toRows(plan: MatingPlan, cows: Cow[], bulls: Map<string, Bull>): { assigned: AssignmentRow[]; unassigned: UnassignedRow[] } {
   const names = new Map(cows.map((c) => [c.id, c.identifier]));
+  const cowById = new Map(cows.map((c) => [c.id, c]));
   const byCow = (a: { cow: string }, b: { cow: string }) => a.cow.localeCompare(b.cow, undefined, { numeric: true });
   const assigned = Object.entries(plan.assignments).map(([cowId, bullId]): AssignmentRow => {
     const bull = bulls.get(bullId);
@@ -41,6 +45,7 @@ export function toRows(plan: MatingPlan, cows: Cow[], bulls: Map<string, Bull>):
       registryId: bull?.registryId ?? '—',
       fitScore: detail?.fitScore ?? null,
       inbreeding: detail?.inbreedingCoefficient ?? null,
+      kinshipGap: kinshipGapKey(cowById.get(cowId)?.pedigree, bull?.pedigree),
       explanation: detail?.explanation ?? [],
     };
   });

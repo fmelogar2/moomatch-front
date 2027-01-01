@@ -85,7 +85,7 @@ test.describe('Recommendations', () => {
     await expect(page.getByText('3.13%')).toBeVisible();
 
     await page.getByRole('button', { name: /SONA/ }).click();
-    await expect(page.getByText('Not calculated')).toBeVisible();
+    await expect(page.getByTestId('kinship-gap')).toHaveText('No known kinship (maternal pedigree missing)');
   });
 
   test('a cow that cannot be bred gets the reason, not a recommendation', async ({ adminPage: page }) => {

@@ -1,14 +1,15 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
-import { SCC_MAX, SCC_MIN, parseCellCount, sccToScs } from './somatic-cells';
+import { SCC_MAX, SCC_MIN, parseCellCount, sccToScs, scsToScc } from './somatic-cells';
 import { TraitStandard, idealBand } from './trait-ideal';
 import { ConfirmDialogService } from '../../shared/ui/confirm-dialog/confirm-dialog.service';
 import { TraitSliderComponent } from '../../shared/ui/trait-slider/trait-slider';
 import {
   BreedingObjectiveCode,
+  CowDetails,
   CowIntakePayload,
   CowIntakeService,
   HealthEventInput,
@@ -57,6 +58,19 @@ export class CowIntakeComponent implements OnInit {
   private readonly cowIntakeService = inject(CowIntakeService);
   private readonly transloco = inject(TranslocoService);
   private readonly confirmDialog = inject(ConfirmDialogService);
+  private readonly route = inject(ActivatedRoute);
+
+  /** Set on /cows/:cowId: the screen is the cow's record, editing a saved cow instead of entering a new one. */
+  readonly cowId = this.route.snapshot.paramMap.get('cowId');
+  readonly isEdit = this.cowId !== null;
+  /** Record screen: the cow failed to load. */
+  readonly loadFailed = signal(false);
+  /** Record screen: the identifier as saved, for the title. */
+  readonly savedName = signal('');
+  /** Record screen: health events already on file (read-only; new ones are added below). */
+  readonly existingHealthEvents = signal<CowDetails['healthEvents']>([]);
+  /** Record screen: the score on file and the count shown for it, so an untouched count keeps the exact score. */
+  private loadedScs: { count: string; score: number } | null = null;
 
   readonly traitDefinitions = signal<TraitDefinition[]>([]);
   readonly activeTab = signal<IntakeTab>('linear');
@@ -104,7 +118,7 @@ export class CowIntakeComponent implements OnInit {
   }
 
   reproductiveStatus = {
-    status: 'OPEN' as ReproductiveStatusCode,
+    status: 'OPEN' as ReproductiveStatusCode | null,
     lastCalvingDate: null as string | null,
     daysOpen: null as number | null,
   };
@@ -140,6 +154,14 @@ export class CowIntakeComponent implements OnInit {
     this.cowIntakeService.getTraitStandards().subscribe((standards) => {
       this.traitStandards.set(new Map(standards.map((s) => [s.traitCode, s])));
     });
+    if (this.cowId) {
+      this.cowIntakeService.listHerds().subscribe({
+        next: (herds) => this.herds.set(herds),
+        error: () => this.herdsLoadFailed.set(true),
+      });
+      this.loadCow(this.cowId);
+      return;
+    }
     this.cowIntakeService.listActiveHerds().subscribe({
       next: (herds) => {
         this.herds.set(herds);
@@ -149,6 +171,68 @@ export class CowIntakeComponent implements OnInit {
       },
       error: () => this.herdsLoadFailed.set(true),
     });
+  }
+
+  private loadCow(cowId: string): void {
+    this.loadFailed.set(false);
+    this.cowIntakeService.getCowDetails(cowId).subscribe({
+      next: (details) => this.fillFrom(details),
+      error: () => this.loadFailed.set(true),
+    });
+  }
+
+  /** Puts a saved cow's current values in the form. */
+  private fillFrom(details: CowDetails): void {
+    const { cow, production, reproductiveStatus } = details;
+    this.herdId = cow.herdId;
+    this.identifier = cow.identifier;
+    this.savedName.set(cow.identifier);
+    this.registrationName = cow.registrationName ?? '';
+    this.dateOfBirth = cow.dateOfBirth ?? '';
+    this.objective = cow.breedingObjective ?? 'TPI';
+    this.resetTraits();
+    for (const [code, score] of Object.entries(details.linearClassifications)) {
+      this.traitValues[code] = score;
+      // Sent back on save; the server stores only the ones that changed.
+      this.touchedTraits.add(code);
+    }
+    this.production = {
+      lactationNumber: production?.lactationNumber ?? null,
+      daysInMilk: production?.daysInMilk ?? null,
+      milkYieldKg: production?.milkYieldKg ?? null,
+      fatPercent: production?.fatPercent ?? null,
+      proteinPercent: production?.proteinPercent ?? null,
+      solidsPercent: production?.solidsPercent ?? null,
+      somaticCellScore: null,
+      measurementBasis: production?.measurementBasis ?? 'CURRENT_TEST_DAY',
+    };
+    const scs = production?.somaticCellScore ?? null;
+    if (scs === null) {
+      this.somaticCellCount = '';
+      this.loadedScs = null;
+    } else {
+      this.somaticCellCount = scsToScc(scs).toLocaleString(this.transloco.getActiveLang());
+      this.loadedScs = { count: this.somaticCellCount, score: scs };
+    }
+    this.reproductiveStatus = {
+      status: reproductiveStatus?.status ?? null,
+      lastCalvingDate: reproductiveStatus?.lastCalvingDate?.slice(0, 10) ?? null,
+      daysOpen: reproductiveStatus?.daysOpen ?? null,
+    };
+    this.healthEvents = [];
+    this.existingHealthEvents.set(details.healthEvents);
+    const p = cow.pedigree;
+    this.pedigree = {
+      sireRegistryId: p?.sireRegistryId ?? '',
+      damRegistryId: p?.damRegistryId ?? '',
+      paternalGrandsireRegistryId: p?.paternalGrandsireRegistryId ?? '',
+      maternalGrandsireRegistryId: p?.maternalGrandsireRegistryId ?? '',
+    };
+  }
+
+  /** Health event date (ISO instant) as a calendar date. */
+  eventDate(iso: string): string {
+    return iso.slice(0, 10);
   }
 
   private resetTraits(): void {
@@ -250,7 +334,9 @@ export class CowIntakeComponent implements OnInit {
       }
     }
     let somaticCellScore: number | null = null;
-    if (this.somaticCellCount.trim()) {
+    if (this.loadedScs && this.somaticCellCount === this.loadedScs.count) {
+      somaticCellScore = this.loadedScs.score;
+    } else if (this.somaticCellCount.trim()) {
       const count = parseCellCount(this.somaticCellCount);
       if (count === null || count < SCC_MIN || count > SCC_MAX) {
         const lang = this.transloco.getActiveLang();
@@ -285,39 +371,53 @@ export class CowIntakeComponent implements OnInit {
     for (const code of this.touchedTraits) {
       linearClassifications[code] = this.traitValues[code];
     }
+    const payload: CowIntakePayload = {
+      identifier,
+      registrationName: this.registrationName.trim() || null,
+      dateOfBirth: this.dateOfBirth || null,
+      objective: this.objective,
+      linearClassifications,
+      production: { ...this.production, somaticCellScore },
+      reproductiveStatus: { ...this.reproductiveStatus },
+      healthEvents: this.healthEvents.map((event) => ({ ...event })),
+      pedigree: this.pedigreeInput(),
+    };
+    if (this.cowId) {
+      this.cowIntakeService.updateCow(this.cowId, payload).subscribe({
+        next: (details) => {
+          this.saving.set(false);
+          this.savedIdentifier.set(identifier);
+          this.fillFrom(details);
+        },
+        error: (err: HttpErrorResponse) => this.showSaveError(err),
+      });
+      return;
+    }
     this.cowIntakeService
-      .submitIntake(this.herdId, {
-        identifier,
-        registrationName: this.registrationName.trim() || null,
-        dateOfBirth: this.dateOfBirth || null,
-        objective: this.objective,
-        linearClassifications,
-        production: { ...this.production, somaticCellScore },
-        reproductiveStatus: { ...this.reproductiveStatus },
-        healthEvents: this.healthEvents.map((event) => ({ ...event })),
-        pedigree: this.pedigreeInput(),
-      })
+      .submitIntake(this.herdId, payload)
       .subscribe({
         next: () => {
           this.saving.set(false);
           this.savedIdentifier.set(identifier);
           this.resetForm();
         },
-        error: (err: HttpErrorResponse) => {
-          this.saving.set(false);
-          const detail = typeof err.error?.message === 'string' ? err.error.message : '';
-          this.saveErrorParams.set({ detail });
-          this.saveError.set(
-            err.status === 409
-              ? 'cowIntake.errors.conflict'
-              : err.status === 400
-                ? detail ? 'cowIntake.errors.invalidDetail' : 'cowIntake.errors.invalid'
-                : err.status === 0
-                  ? 'cowIntake.errors.network'
-                  : 'cowIntake.errors.server',
-          );
-        },
+        error: (err: HttpErrorResponse) => this.showSaveError(err),
       });
+  }
+
+  private showSaveError(err: HttpErrorResponse): void {
+    this.saving.set(false);
+    const detail = typeof err.error?.message === 'string' ? err.error.message : '';
+    this.saveErrorParams.set({ detail });
+    this.saveError.set(
+      err.status === 409
+        ? 'cowIntake.errors.conflict'
+        : err.status === 400
+          ? detail ? 'cowIntake.errors.invalidDetail' : 'cowIntake.errors.invalid'
+          : err.status === 0
+            ? 'cowIntake.errors.network'
+            : 'cowIntake.errors.server',
+    );
   }
 
   /** Blank IDs are unknown ancestors; no ancestor at all is sent as null. */

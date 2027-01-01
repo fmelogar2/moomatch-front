@@ -1,0 +1,87 @@
+<div class="flex flex-col min-h-full">
+  <header class="px-xl py-lg border-b border-outline-variant bg-surface-container-lowest flex justify-between items-end flex-wrap gap-md">
+    <div>
+      <h1 class="font-display-lg text-display-lg text-on-surface mb-1">{{ 'cowList.title' | transloco }}</h1>
+      <p class="font-body-md text-body-md text-on-surface-variant">{{ 'cowList.subtitle' | transloco }}</p>
+    </div>
+    <a routerLink="/cows/intake" class="px-md py-sm font-label-caps text-label-caps bg-primary text-on-primary rounded hover:bg-primary-container transition-colors flex items-center gap-xs">
+      <span class="material-symbols-outlined text-[18px]">add</span>{{ 'cowList.newCow' | transloco }}
+    </a>
+  </header>
+
+  <div class="p-xl max-w-container-max mx-auto w-full flex flex-col gap-md">
+    @if (herdsError()) {
+      <p role="alert" class="font-body-md text-body-md text-error">{{ 'cowImport.herdsError' | transloco }}</p>
+    } @else {
+      <div class="flex flex-wrap gap-md items-end">
+        <div class="flex flex-col gap-xs min-w-[16rem]">
+          <label for="cow-list-herd" class="font-label-caps text-label-caps text-on-surface-variant">{{ 'cowList.herd' | transloco }}</label>
+          <select id="cow-list-herd" [ngModel]="herdId()" (ngModelChange)="selectHerd($event)"
+            class="px-sm py-sm border border-outline-variant rounded bg-surface-container-lowest font-body-md text-body-md">
+            <option value="" disabled>{{ 'cowList.chooseHerd' | transloco }}</option>
+            @for (h of herds() ?? []; track h.id) {
+              <option [value]="h.id">{{ h.name }}@if (h.status !== 'ACTIVE') { ({{ 'cowList.inactive' | transloco }})}</option>
+            }
+          </select>
+        </div>
+        @if (cows()?.length) {
+          <div class="flex flex-col gap-xs min-w-[16rem]">
+            <label for="cow-list-search" class="font-label-caps text-label-caps text-on-surface-variant">{{ 'cowList.search' | transloco }}</label>
+            <input id="cow-list-search" type="search" [ngModel]="search()" (ngModelChange)="search.set($event)"
+              class="px-sm py-sm border border-outline-variant rounded bg-surface-container-lowest font-body-md text-body-md" />
+          </div>
+          <span class="font-body-sm text-body-sm text-on-surface-variant pb-sm">{{ 'cowList.count' | transloco: { count: visibleCows().length } }}</span>
+        }
+      </div>
+
+      @if (cowsError()) {
+        <p role="alert" class="font-body-md text-body-md text-error">{{ 'cowList.loadError' | transloco }}</p>
+      } @else if (cows(); as list) {
+        @if (list.length === 0) {
+          <p class="font-body-md text-body-md text-on-surface-variant">{{ 'cowList.empty' | transloco }}</p>
+        } @else if (visibleCows().length === 0) {
+          <p class="font-body-md text-body-md text-on-surface-variant">{{ 'cowList.noMatch' | transloco }}</p>
+        } @else {
+          <div class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-x-auto">
+            <table class="w-full text-left font-body-sm text-body-sm" data-testid="cow-table">
+              <thead>
+                <tr class="border-b border-outline-variant text-on-surface-variant font-label-caps text-label-caps">
+                  <th class="px-md py-sm">{{ 'cowList.col.identifier' | transloco }}</th>
+                  <th class="px-md py-sm">{{ 'cowList.col.name' | transloco }}</th>
+                  <th class="px-md py-sm">{{ 'cowList.col.dob' | transloco }}</th>
+                  <th class="px-md py-sm">{{ 'cowList.col.objective' | transloco }}</th>
+                  <th class="px-md py-sm">{{ 'cowList.col.pedigree' | transloco }}</th>
+                  <th class="px-md py-sm"></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (cow of visibleCows(); track cow.id) {
+                  <tr class="border-b border-outline-variant/50 hover:bg-surface-container-low">
+                    <td class="px-md py-sm font-data-mono">
+                      <a [routerLink]="['/cows', cow.id]" class="text-primary hover:underline">{{ cow.identifier }}</a>
+                    </td>
+                    <td class="px-md py-sm">{{ cow.registrationName ?? '—' }}</td>
+                    <td class="px-md py-sm font-data-mono">{{ cow.dateOfBirth ?? '—' }}</td>
+                    <td class="px-md py-sm">
+                      @if (cow.breedingObjective) { {{ 'mating.objective.' + cow.breedingObjective + '.title' | transloco }} } @else { — }
+                    </td>
+                    <td class="px-md py-sm">
+                      @for (key of ancestors(cow); track key; let last = $last) {
+                        {{ key | transloco }}@if (!last) {, }
+                      } @empty {
+                        <span class="text-on-surface-variant">{{ 'cowList.pedigree.none' | transloco }}</span>
+                      }
+                    </td>
+                    <td class="px-md py-sm text-right">
+                      <a [routerLink]="['/cows', cow.id]" class="font-label-caps text-label-caps text-primary hover:underline">{{ 'cowList.openRecord' | transloco }}</a>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      }
+    }
+  </div>
+</div>

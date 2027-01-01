@@ -14,7 +14,8 @@
     "programConfiguration": "Configuración de Programa",
     "userManagement": "Gestión de Usuarios",
     "logout": "Cerrar Sesión",
-    "platformAdmin": "Administración de Plataforma"
+    "platformAdmin": "Administración de Plataforma",
+    "cows": "Vacas"
   },
   "login": {
     "welcomeBack": "Bienvenido de Nuevo",
@@ -755,5 +756,45 @@
       "mid": "Intermedia",
       "high": "Muy gorda"
     }
+  },
+  "cowRecord": {
+    "title": "Vaca {{identifier}}",
+    "subtitle": "Revisa y corrige los datos de la vaca. Los rasgos y la producción que cambies quedan como un registro nuevo; el historial se conserva.",
+    "backToList": "Volver a la lista de vacas",
+    "save": "Guardar Cambios",
+    "saved": "Cambios de {{identifier}} guardados.",
+    "loadError": "No se pudo cargar la vaca. Recarga la página.",
+    "statusNotRecorded": "Sin registrar",
+    "healthOnFile": "Eventos registrados",
+    "newHealthEvents": "Eventos nuevos"
+  },
+  "cowList": {
+    "title": "Vacas",
+    "subtitle": "Consulta las vacas de cada rebaño y abre su ficha para ver o corregir sus datos.",
+    "herd": "Rebaño",
+    "chooseHerd": "Elige un rebaño",
+    "inactive": "inactivo",
+    "search": "Buscar por ID o nombre",
+    "empty": "Este rebaño no tiene vacas todavía.",
+    "noMatch": "Ninguna vaca coincide con la búsqueda.",
+    "loadError": "No se pudieron cargar las vacas.",
+    "count": "{{count}} vacas",
+    "newCow": "Ingresar Vaca",
+    "col": {
+      "identifier": "ID",
+      "name": "Nombre",
+      "dob": "Nacimiento",
+      "objective": "Objetivo",
+      "pedigree": "Pedigrí",
+      "open": ""
+    },
+    "pedigree": {
+      "none": "Sin pedigrí",
+      "sire": "Padre",
+      "dam": "Madre",
+      "pgs": "Abuelo paterno",
+      "mgs": "Abuelo materno"
+    },
+    "openRecord": "Ver ficha"
   }
 }

@@ -12,6 +12,11 @@ export function sccToScs(count: number): number {
   return Math.round(Math.min(10, Math.max(0, scs)) * 100) / 100;
 }
 
+/** The count a score stands for, rounded to the thousand, to show a saved score as the farm writes it. */
+export function scsToScc(score: number): number {
+  return Math.round((100_000 * 2 ** (score - 3)) / 1000) * 1000;
+}
+
 /**
  * Parses a count typed or exported as-is: 125000, "125.000", "125,000", "125 000".
  * A count is a whole number, so dots, commas, spaces and apostrophes are thousands separators.

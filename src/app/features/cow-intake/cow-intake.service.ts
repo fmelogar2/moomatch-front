@@ -107,6 +107,28 @@ export interface BulkIntakeResult {
   duplicates: string[];
 }
 
+/** One cow of a herd list (subset of CowProfile). */
+export interface CowSummary {
+  id: string;
+  herdId: string;
+  identifier: string;
+  registrationName: string | null;
+  dateOfBirth: string | null;
+  breedingObjective: BreedingObjectiveCode | null;
+  dataSource: string | null;
+  pedigree: PedigreeInput | null;
+}
+
+/** GET /api/cows/{id}/details — the cow's current values and health history. */
+export interface CowDetails {
+  cow: CowSummary;
+  linearClassifications: Record<string, number>;
+  production: (Omit<ProductionRecordInput, 'measurementBasis'> & { measurementBasis: MeasurementBasis | null }) | null;
+  /** Dates as ISO instants. */
+  reproductiveStatus: { status: ReproductiveStatusCode; lastCalvingDate: string | null; daysOpen: number | null } | null;
+  healthEvents: { id: string; eventType: HealthEventType; severity: HealthSeverity | null; occurredAt: string }[];
+}
+
 /** A herd cows can be imported into (subset of HerdProfile). */
 export interface HerdOption {
   id: string;
@@ -140,6 +162,25 @@ export class CowIntakeService {
   submitIntake(herdId: string, payload: CowIntakePayload): Observable<{ cowId: string }> {
     const { healthEvents, ...cow } = payload;
     return this.http.post<{ cowId: string }>(`${environment.apiBaseUrl}/cows/manual`, { herdId, cow, healthEvents });
+  }
+
+  /** PUT /api/cows/{id} — saves the record screen's edits; health events are added, not replaced. */
+  updateCow(cowId: string, payload: CowIntakePayload): Observable<CowDetails> {
+    const { healthEvents, ...cow } = payload;
+    return this.http.put<CowDetails>(`${environment.apiBaseUrl}/cows/${cowId}`, { cow, healthEvents });
+  }
+
+  getCowDetails(cowId: string): Observable<CowDetails> {
+    return this.http.get<CowDetails>(`${environment.apiBaseUrl}/cows/${cowId}/details`);
+  }
+
+  listCows(herdId: string): Observable<CowSummary[]> {
+    return this.http.get<CowSummary[]>(`${environment.apiBaseUrl}/cows`, { params: { herdId } });
+  }
+
+  /** Every herd of the user's farm, inactive ones too (their cows can still be looked up). */
+  listHerds(): Observable<HerdOption[]> {
+    return this.http.get<HerdOption[]>(`${environment.apiBaseUrl}/herds`);
   }
 
   /** Active herds of the user's farm (GET /api/herds). */

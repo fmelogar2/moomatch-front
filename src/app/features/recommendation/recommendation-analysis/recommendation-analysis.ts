@@ -7,6 +7,7 @@ import { Bull, Cow, MatingApiService, bullLabel } from '../../../shared/mating/m
 import { ErrorMessagePipe, formatDateTime, formatPercent, translateReason } from '../../../shared/mating/mating-messages';
 import { TraitExplanationsComponent } from '../../../shared/mating/trait-explanations';
 import { CandidateCardComponent } from '../../../shared/ui/candidate-card/candidate-card';
+import { kinshipGapKey } from '../../../shared/mating/kinship-gap';
 import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-dialog.service';
 import { ReliabilityBandComponent } from '../../../shared/ui/reliability-band/reliability-band';
 import { StatusPillComponent } from '../../../shared/ui/status-pill/status-pill';
@@ -98,6 +99,11 @@ export class RecommendationAnalysisComponent implements OnInit {
   ptaMilk(): string {
     const milk = this.bull()?.ptaValues?.['MILK'];
     return milk === undefined || milk === null ? '—' : `${milk > 0 ? '+' : ''}${milk}`;
+  }
+
+  /** Why the selected bull has no inbreeding figure: whose pedigree line is missing. */
+  kinshipGap(): string {
+    return kinshipGapKey(this.cow()?.pedigree, this.bull()?.pedigree);
   }
 
   /** Width of the inbreeding bar; the threshold is the herd's own at the time of scoring. */

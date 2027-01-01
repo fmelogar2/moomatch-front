@@ -71,7 +71,7 @@
                   <td class="px-md py-sm font-data-mono text-data-mono font-bold text-primary">{{ row.cow }}</td>
                   <td class="px-md py-sm font-bold text-primary">{{ row.bullName }}</td>
                   <td class="px-md py-sm font-data-mono text-data-mono text-on-surface-variant">{{ row.registryId }}</td>
-                  <td class="px-md py-sm font-data-mono text-data-mono">{{ formatPercent(row.inbreeding) ?? ('mating.notCalculated' | transloco) }}</td>
+                  <td class="px-md py-sm font-data-mono text-data-mono">{{ formatPercent(row.inbreeding) ?? (row.kinshipGap | transloco) }}</td>
                   <td class="px-md py-sm">
                     @if (row.fitScore !== null) {
                       <div class="flex items-center gap-sm">

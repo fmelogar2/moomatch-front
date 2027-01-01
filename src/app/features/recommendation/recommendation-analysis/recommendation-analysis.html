@@ -102,10 +102,12 @@
                   <div>
                     <div class="flex justify-between items-end mb-1">
                       <span class="font-body-md text-body-md text-on-surface-variant">{{ 'recommendationAnalysis.expectedInbreeding' | transloco }}</span>
-                      <span class="font-data-mono text-data-mono text-on-surface font-bold">{{ formatPercent(c.inbreedingCoefficient) ?? ('mating.notCalculated' | transloco) }}</span>
+                      @if (c.inbreedingCoefficient !== null) {
+                        <span class="font-data-mono text-data-mono text-on-surface font-bold">{{ formatPercent(c.inbreedingCoefficient) }}</span>
+                      }
                     </div>
                     @if (c.inbreedingCoefficient === null) {
-                      <p class="font-body-sm text-body-sm text-on-surface-variant">{{ 'recommendationAnalysis.inbreedingUnknown' | transloco }}</p>
+                      <p class="font-body-sm text-body-sm text-on-surface" data-testid="kinship-gap">{{ kinshipGap() | transloco }}</p>
                     } @else if (r.constraintsApplied?.inbreedingThreshold; as threshold) {
                       <div class="h-2 bg-surface-container-highest rounded-full overflow-hidden">
                         <div class="h-full bg-secondary rounded-full" [style.width.%]="inbreedingBar(c.inbreedingCoefficient, threshold)"></div>

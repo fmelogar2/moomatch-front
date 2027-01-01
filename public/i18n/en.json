@@ -411,6 +411,18 @@
       "conflict": "Someone changed this record. Load it again.",
       "scoringDown": "The scoring service is not available. Try again in a moment.",
       "server": "The server could not complete this. Try again."
+    },
+    "noKnownKinship": {
+      "cow": {
+        "maternal": "No known kinship (maternal pedigree missing)",
+        "paternal": "No known kinship (paternal pedigree missing)",
+        "both": "No known kinship (maternal and paternal pedigree missing)"
+      },
+      "bull": {
+        "maternal": "No known kinship (bull's maternal pedigree missing)",
+        "paternal": "No known kinship (bull's paternal pedigree missing)",
+        "both": "No known kinship (bull's maternal and paternal pedigree missing)"
+      }
     }
   },
   "recommendationRequest": {
@@ -433,7 +445,6 @@
     "whyThisBull": "Why this Bull",
     "riskAnalysis": "Mating Risk Analysis",
     "expectedInbreeding": "Expected Inbreeding",
-    "inbreedingUnknown": "The cow's or the bull's pedigree is missing, so it cannot be calculated.",
     "maximum": "Herd maximum: {{pct}}",
     "genomicReliability": "Bull reliability",
     "tier": {

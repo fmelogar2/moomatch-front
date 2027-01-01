@@ -411,6 +411,18 @@
       "conflict": "Alguien cambió este registro. Vuelve a cargarlo.",
       "scoringDown": "El servicio de puntuación no está disponible. Intenta de nuevo en un momento.",
       "server": "El servidor no pudo completar la operación. Intenta de nuevo."
+    },
+    "noKnownKinship": {
+      "cow": {
+        "maternal": "Sin parentesco conocido (falta genealogía materna)",
+        "paternal": "Sin parentesco conocido (falta genealogía paterna)",
+        "both": "Sin parentesco conocido (falta genealogía materna y paterna)"
+      },
+      "bull": {
+        "maternal": "Sin parentesco conocido (falta genealogía materna del toro)",
+        "paternal": "Sin parentesco conocido (falta genealogía paterna del toro)",
+        "both": "Sin parentesco conocido (falta genealogía materna y paterna del toro)"
+      }
     }
   },
   "recommendationRequest": {
@@ -433,7 +445,6 @@
     "whyThisBull": "Por Qué Este Toro",
     "riskAnalysis": "Análisis de Riesgo del Cruzamiento",
     "expectedInbreeding": "Consanguinidad Esperada",
-    "inbreedingUnknown": "Falta la genealogía de la vaca o del toro para calcularla.",
     "maximum": "Máximo del rebaño: {{pct}}",
     "genomicReliability": "Confiabilidad del toro",
     "tier": {

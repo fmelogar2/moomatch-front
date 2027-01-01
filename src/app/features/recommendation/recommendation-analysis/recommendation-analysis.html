@@ -135,7 +135,7 @@
 
                   <div class="pt-sm border-t border-outline-variant flex items-start gap-2">
                     <span class="material-symbols-outlined text-on-surface-variant">public</span>
-                    <p class="font-body-sm text-body-sm text-on-surface-variant">{{ 'recommendationAnalysis.comparison.' + c.comparisonMethod | transloco }}</p>
+                    <p class="font-body-sm text-body-sm text-on-surface-variant">{{ 'recommendationAnalysis.comparison.' + c.comparisonMethod | transloco: { country: (evaluationCountryKey() | transloco) } }}</p>
                   </div>
                   @if (c.environmentCaveat) {
                     <div class="pt-sm border-t border-outline-variant flex items-start gap-2">

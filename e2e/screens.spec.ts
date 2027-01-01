@@ -83,8 +83,10 @@ test.describe('Recommendations', () => {
     await expect(page.getByText('Corrects: Udder Depth')).toBeVisible();
     await expect(page.getByText('Watch: Rump Angle')).toBeVisible();
     await expect(page.getByText('3.13%')).toBeVisible();
+    await expect(page.getByText('Evaluation data from the USA, compared directly on its scale.')).toBeVisible();
 
     await page.getByRole('button', { name: /SONA/ }).click();
+    await expect(page.getByText('Evaluation data from his home country, compared directly on its scale.')).toBeVisible();
     await expect(page.getByTestId('kinship-gap')).toHaveText('No known kinship (maternal pedigree missing)');
   });
 

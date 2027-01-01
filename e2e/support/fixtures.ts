@@ -106,7 +106,7 @@ const MATING = {
     { id: 'cow-3', herdId: 'herd-1', identifier: 'CO 1003', registrationName: null, breedingObjective: null },
   ],
   bulls: [
-    { id: 'bull-1', registryId: 'HO840000000000001', name: 'JACO', naabCode: '7HO1', ptaValues: { MILK: 1842 }, reliability: 0.85, semenInventory: 40 },
+    { id: 'bull-1', registryId: 'HO840000000000001', name: 'JACO', naabCode: '7HO1', ptaValues: { MILK: 1842 }, reliability: 0.85, semenInventory: 40, evaluatingBody: 'HOLSTEIN_USA' },
     { id: 'bull-2', registryId: 'HO840000000000002', name: 'SONA', naabCode: null, ptaValues: null, reliability: null, semenInventory: null },
   ],
   notEligible:

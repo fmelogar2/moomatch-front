@@ -52,6 +52,11 @@ export class RecommendationAnalysisComponent implements OnInit {
     () => this.recommendation()?.candidates.find((c) => c.bullId === this.selectedBullId()) ?? null,
   );
   readonly bull = computed(() => this.bulls().get(this.selectedBullId() ?? '') ?? null);
+  /** The country whose evaluation the bull's data come from, as an i18n key. */
+  readonly evaluationCountryKey = computed(() => {
+    const body = this.bull()?.evaluatingBody;
+    return body ? `recommendationAnalysis.evaluationCountry.${body}` : 'recommendationAnalysis.evaluationCountry.unknown';
+  });
   /** Only a recommendation still waiting for a decision can be confirmed or discarded. */
   readonly open = computed(() => ['SCORED', 'REVIEWED'].includes(this.recommendation()?.status ?? ''));
 

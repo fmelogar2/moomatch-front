@@ -455,10 +455,15 @@
     },
     "dataCoverage": "Data available",
     "dataCoverageHelp": "Share of the objective for which this bull has data. With low coverage the Fit Score says less.",
+    "evaluationCountry": {
+      "HOLSTEIN_USA": "the USA",
+      "LACTANET": "Canada",
+      "unknown": "his home country"
+    },
     "comparison": {
-      "NATIVE": "Compared on his national evaluation.",
-      "MACE_CONVERTED": "Compared on Interbull (MACE) converted values; cross-country confidence is lower.",
-      "PERCENTILE_APPROX": "Compared by his percentile in his own country; this is an approximation and confidence is lower."
+      "NATIVE": "Evaluation data from {{country}}, compared directly on its scale.",
+      "MACE_CONVERTED": "Evaluation data from {{country}}, converted by Interbull (MACE) to a common scale; cross-country confidence is lower.",
+      "PERCENTILE_APPROX": "Evaluation data from {{country}}, compared by his percentile in that country; this is an approximation and confidence is lower."
     },
     "environmentCaveat": "This bull's proof is confinement-derived; your herd is pasture-based, so results may vary."
   },

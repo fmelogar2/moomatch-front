@@ -455,10 +455,15 @@
     },
     "dataCoverage": "Datos disponibles",
     "dataCoverageHelp": "Parte del objetivo para la que este toro tiene datos. Con poca cobertura, el Fit Score dice menos.",
+    "evaluationCountry": {
+      "HOLSTEIN_USA": "EE. UU.",
+      "LACTANET": "Canadá",
+      "unknown": "su país de origen"
+    },
     "comparison": {
-      "NATIVE": "Comparado con su evaluación nacional.",
-      "MACE_CONVERTED": "Comparado con valores convertidos por Interbull (MACE); la confianza entre países es menor.",
-      "PERCENTILE_APPROX": "Comparado por su percentil en su propio país; es una aproximación y la confianza es menor."
+      "NATIVE": "Datos de evaluación de {{country}}, comparados directamente en su escala.",
+      "MACE_CONVERTED": "Datos de evaluación de {{country}}, convertidos por Interbull (MACE) a una escala común; la confianza entre países es menor.",
+      "PERCENTILE_APPROX": "Datos de evaluación de {{country}}, comparados por su percentil en ese país; es una aproximación y la confianza es menor."
     },
     "environmentCaveat": "La prueba de este toro proviene de confinamiento; tu rebaño es a pastoreo, por lo que los resultados pueden variar."
   },

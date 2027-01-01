@@ -38,6 +38,8 @@ export interface Bull {
   reliability: number | null;
   semenInventory: number | null;
   pedigree?: PedigreeIds | null;
+  /** Who published the bull's proof, which tells his evaluation country. */
+  evaluatingBody?: 'HOLSTEIN_USA' | 'LACTANET' | null;
 }
 
 /** One reason for or against a bull (F-2). */

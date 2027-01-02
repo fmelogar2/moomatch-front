@@ -25,7 +25,7 @@ const SCREENS = [
 test.describe('Signed-in navigation', () => {
   for (const screen of SCREENS) {
     test(`side nav opens ${screen.nav}`, async ({ adminPage: page }) => {
-      await page.getByRole('link', { name: screen.nav }).click();
+      await page.getByRole('navigation').getByRole('link', { name: screen.nav }).click();
 
       await expect(page).toHaveURL(screen.url);
       await expect(page.getByRole('heading', { name: screen.heading, level: 1 })).toBeVisible();

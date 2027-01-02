@@ -78,6 +78,11 @@ export function formatDateTime(iso: string | null, lang: string): string {
   return iso ? new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso)) : '—';
 }
 
+/** A calendar date (YYYY-MM-DD), without shifting it to the browser's time zone. */
+export function formatDate(date: string | null, lang: string): string {
+  return date ? new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`)) : '—';
+}
+
 /** 0.0625 -> "6.25%", 0.03125 -> "3.13%"; null -> null, because "not calculated" is not zero. */
 export function formatPercent(fraction: number | null | undefined): string | null {
   return fraction === null || fraction === undefined ? null : `${Number((fraction * 100).toFixed(2))}%`;

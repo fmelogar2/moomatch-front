@@ -6,92 +6,112 @@
     }
   </div>
 
+  @if (loading()) {
+    <p class="mb-lg font-body-md text-body-md text-on-surface-variant">{{ 'common.loading' | transloco }}</p>
+  } @else if (error()) {
+    <div class="mb-lg flex items-center gap-md">
+      <p role="alert" class="font-body-md text-body-md text-error">{{ error() | errorMessage }}</p>
+      <button type="button" (click)="load()" class="font-body-md text-body-md font-bold text-primary hover:underline">{{ 'mating.retry' | transloco }}</button>
+    </div>
+  }
+
   <div class="grid grid-cols-1 md:grid-cols-12 gap-lg">
+    @if (data(); as d) {
     <!-- Summary Stats -->
     <section class="col-span-1 md:col-span-12 grid grid-cols-1 md:grid-cols-3 gap-md">
-      @if (summary(); as s) {
+      <a routerLink="/cows" class="block rounded-lg hover:shadow-md transition-shadow" data-testid="stat-cows">
         <app-stat-card
-          [label]="'dashboard.totalHerdSize' | transloco"
-          [value]="s.totalHerdSize"
+          [label]="'dashboard.totalCows' | transloco"
+          [value]="d.totalCows"
           trend="up"
-          [trendText]="'dashboard.thisMonth' | transloco: { count: s.herdSizeDeltaMonth }"
+          [trendText]="d.cowsAddedLast30Days > 0 ? ('dashboard.addedLast30Days' | transloco: { count: d.cowsAddedLast30Days }) : ''"
         />
-        <app-stat-card
-          [label]="'dashboard.avgGeneticMerit' | transloco"
-          [value]="s.avgGeneticMerit"
-          trend="up"
-          [trendText]="'dashboard.ytd' | transloco: { points: s.avgGeneticMeritDeltaYtd }"
-        />
-        <app-stat-card [label]="'dashboard.pendingIntakes' | transloco" [value]="s.pendingIntakes" [trendText]="'dashboard.requireGenomicSampling' | transloco" />
-      }
+      </a>
+      <a routerLink="/recommendations/history" class="block rounded-lg hover:shadow-md transition-shadow" data-testid="stat-decisions">
+        <app-stat-card [label]="'dashboard.pendingDecisions' | transloco" [value]="d.pendingDecisions" />
+      </a>
+      <a routerLink="/mating-outcomes" class="block rounded-lg hover:shadow-md transition-shadow" data-testid="stat-outcomes">
+        <app-stat-card [label]="'dashboard.pendingOutcomes' | transloco" [value]="d.pendingOutcomes" />
+      </a>
     </section>
 
     <!-- Main content -->
     <div class="col-span-1 md:col-span-8 space-y-lg">
       <div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-lg shadow-sm">
         <div class="flex justify-between items-center mb-lg border-b border-outline-variant pb-sm">
-          <h2 class="font-headline-md text-headline-md text-primary">{{ 'dashboard.activeRecommendations' | transloco }}</h2>
-          <button type="button" class="text-secondary font-label-caps text-label-caps hover:underline" (click)="router.navigateByUrl('/recommendations/history')">
+          <h2 class="font-headline-md text-headline-md text-primary">{{ 'dashboard.latestPlans' | transloco }}</h2>
+          <button type="button" class="text-secondary font-label-caps text-label-caps hover:underline" (click)="router.navigateByUrl('/herd-optimization')">
             {{ 'dashboard.viewAllRuns' | transloco }}
           </button>
         </div>
+        @if (d.latestPlans.length === 0) {
+          <p class="font-body-md text-body-md text-on-surface-variant">{{ 'dashboard.noPlans' | transloco }}</p>
+        }
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-md">
-          @for (rec of activeRecommendations(); track rec.id) {
-            <div class="border border-outline-variant rounded p-md bg-surface-bright hover:bg-surface-container-low transition-colors cursor-pointer">
-              <div class="flex justify-between items-start mb-sm">
-                <div>
-                  <span class="font-label-caps text-label-caps text-on-surface-variant bg-surface-container px-2 py-1 rounded">{{ rec.runLabel }}</span>
-                  <h3 class="font-headline-sm text-headline-sm text-primary mt-1">{{ rec.groupName }}</h3>
+          @for (plan of d.latestPlans; track plan.jobId) {
+            <a [routerLink]="['/herd-optimization/results', plan.jobId]" class="block border border-outline-variant rounded p-md bg-surface-bright hover:bg-surface-container-low transition-colors">
+              <div class="flex justify-between items-start gap-sm mb-sm">
+                <div class="min-w-0">
+                  <span class="font-body-sm text-body-sm text-on-surface-variant">{{ date(plan.generatedAt) }}</span>
+                  <h3 class="font-headline-sm text-headline-sm text-primary mt-1 break-words">{{ plan.herdName }}</h3>
                 </div>
-                @if (rec.confidence === 'high') {
-                  <span class="bg-secondary text-on-secondary font-label-caps text-label-caps px-2 py-1 rounded">{{ 'dashboard.highConfidence' | transloco }}</span>
+                @if (plan.assignedCows === plan.cows) {
+                  <span class="bg-secondary text-on-secondary font-label-caps text-label-caps px-2 py-1 rounded whitespace-nowrap">{{ 'dashboard.allAssigned' | transloco }}</span>
                 } @else {
-                  <span class="bg-surface-container-highest text-on-surface font-label-caps text-label-caps px-2 py-1 rounded border border-outline-variant">{{ 'dashboard.reviewNeeded' | transloco }}</span>
+                  <span class="bg-surface-container-highest text-on-surface font-label-caps text-label-caps px-2 py-1 rounded border border-outline-variant whitespace-nowrap">{{ 'dashboard.someUnassigned' | transloco: { count: plan.cows - plan.assignedCows } }}</span>
                 }
               </div>
               <div class="grid grid-cols-2 gap-1 font-data-mono text-data-mono text-on-surface-variant mb-md">
-                <div>{{ 'dashboard.cows' | transloco: { count: rec.cowCount } }}</div>
-                <div>{{ 'dashboard.sires' | transloco: { count: rec.sireCount } }}</div>
-                <div class="col-span-2">{{ 'dashboard.goal' | transloco }}: {{ rec.objectiveLabelKey | transloco }}</div>
+                <div>{{ 'dashboard.cows' | transloco: { count: plan.cows } }}</div>
+                <div>{{ 'dashboard.sires' | transloco: { count: plan.bulls } }}</div>
+                @if (plan.assignedCows > 0) {
+                  <div class="col-span-2">{{ 'dashboard.planFitScore' | transloco: { score: plan.averageFitScore.toFixed(1) } }}</div>
+                }
               </div>
               <div class="w-full bg-surface-container h-2 rounded-full overflow-hidden">
-                <div class="h-full" [class]="rec.confidence === 'high' ? 'bg-secondary' : 'bg-outline'" [style.width.%]="rec.matchRatePercent"></div>
+                <div class="h-full bg-secondary" [style.width.%]="percent(plan.assignedCows, plan.cows)"></div>
               </div>
-              <div class="text-right mt-1 font-body-sm text-body-sm" [class]="rec.confidence === 'high' ? 'text-secondary' : 'text-on-surface-variant'">
-                {{ 'dashboard.matchRate' | transloco: { percent: rec.matchRatePercent } }}
+              <div class="text-right mt-1 font-body-sm text-body-sm text-on-surface-variant">
+                {{ 'dashboard.assigned' | transloco: { assigned: plan.assignedCows, total: plan.cows } }}
               </div>
-            </div>
+            </a>
           }
         </div>
       </div>
 
       <div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-lg shadow-sm">
-        <h2 class="font-headline-md text-headline-md text-primary mb-md">{{ 'dashboard.geneticProgress' | transloco }}</h2>
-        <app-echart [options]="chartOptions()" [height]="220" />
+        <h2 class="font-headline-md text-headline-md text-primary mb-md">{{ 'dashboard.confirmedMatings' | transloco }}</h2>
+        @if (hasMatings()) {
+          <app-echart [options]="chartOptions()" [height]="220" />
+        } @else {
+          <p class="font-body-md text-body-md text-on-surface-variant">{{ 'dashboard.noMatings' | transloco }}</p>
+        }
       </div>
     </div>
+    }
 
     <!-- Sidebar -->
     <aside class="col-span-1 md:col-span-4 space-y-lg">
+      @if (data(); as d) {
       <div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-lg shadow-sm">
         <h2 class="font-headline-md text-headline-md text-primary mb-md border-b border-outline-variant pb-sm">{{ 'dashboard.recentActivity' | transloco }}</h2>
-        <div class="space-y-md">
-          @for (item of recentActivity(); track item.id) {
-            <div class="flex gap-sm items-start">
-              <div
-                class="p-2 rounded-full"
-                [class]="item.tone === 'success' ? 'bg-secondary-container text-on-secondary-container' : item.tone === 'error' ? 'bg-error-container text-on-error-container' : 'bg-surface-container-highest text-on-surface-variant'"
-              >
-                <span class="material-symbols-outlined text-sm">{{ item.icon }}</span>
+        <ul class="space-y-md" data-testid="activity">
+          @for (item of d.recentActivity; track $index) {
+            <li class="flex gap-sm items-start">
+              <div class="p-2 rounded-full flex" [class]="activityStyle[item.type].tone">
+                <span class="material-symbols-outlined text-sm">{{ activityStyle[item.type].icon }}</span>
               </div>
-              <div>
-                <p class="font-body-md text-body-md text-on-surface">{{ item.messageKey | transloco: item.messageParams }}</p>
-                <p class="font-body-sm text-body-sm text-on-surface-variant">{{ item.occurredAtKey | transloco }}</p>
+              <div class="min-w-0">
+                <p class="font-body-md text-body-md text-on-surface break-words">{{ activityText(item) }}</p>
+                <p class="font-body-sm text-body-sm text-on-surface-variant break-words">{{ item.actor ? item.actor + ' • ' : '' }}{{ date(item.occurredAt) }}</p>
               </div>
-            </div>
+            </li>
+          } @empty {
+            <li class="font-body-md text-body-md text-on-surface-variant">{{ 'dashboard.noActivity' | transloco }}</li>
           }
-        </div>
+        </ul>
       </div>
+      }
 
       <div class="bg-primary text-on-primary rounded-lg p-lg shadow-sm relative overflow-hidden">
         <div class="absolute top-0 right-0 -mt-4 -mr-4 opacity-10">

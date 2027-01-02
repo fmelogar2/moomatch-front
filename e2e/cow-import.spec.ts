@@ -40,6 +40,20 @@ test.describe('Bulk cow import', () => {
     await expect(page).toHaveURL(/\/herds$/);
   });
 
+  test('shows each bull ancestor with what the catalog says of it', async ({ adminPage: page }) => {
+    await page
+      .locator('#cow-import-file')
+      .setInputFiles(
+        csvFile('pedigree.csv', 'identifier,sire_registry_id,maternal_grandsire_registry_id\nCO 1006,151HO03379,744HO17043\n'),
+      );
+
+    const pedigree = page.getByTestId('row-pedigree');
+    await expect(pedigree).toContainText('Sire: 151HO03379');
+    await expect(pedigree).toContainText('Bull not identified in catalog');
+    await expect(pedigree).toContainText('Maternal grandsire: 744HO17043');
+    await expect(pedigree).toContainText('HO840003260842983 · MR TATOO FLASH-ET');
+  });
+
   test('sends the chosen herd and reports cows it already has', async ({ adminPage: page }) => {
     await page.route('**/api/herds', (route) =>
       route.fulfill({

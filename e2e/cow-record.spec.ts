@@ -25,12 +25,17 @@ test.describe('Cow list and record', () => {
     await expect(page.locator('#cow-id')).toHaveValue('CO 1001');
     await expect(page.locator('#herd')).toBeDisabled();
     await expect(page.locator('#sire')).toHaveValue('HO840003258825379');
+    await expect(page.getByTestId('sire-match')).toHaveText('HO840003258825379 · RIPCORD');
     await page.getByRole('button', { name: 'Production' }).click();
     await expect(page.getByTestId('somatic-cell-count')).toHaveValue('125,000');
     await page.getByRole('button', { name: 'Health Events' }).click();
     await expect(page.getByTestId('health-on-file')).toContainText('2026-11-02');
 
-    await page.locator('#maternal-grandsire').fill('ho840003236792832');
+    await page.locator('#paternal-grandsire').fill('151HO03379');
+    await expect(page.getByTestId('paternal-grandsire-match')).toHaveText('Bull not identified in catalog');
+    await page.locator('#paternal-grandsire').fill('');
+    await page.locator('#maternal-grandsire').fill('744ho17043');
+    await expect(page.getByTestId('maternal-grandsire-match')).toHaveText('HO840003260842983 · MR TATOO FLASH-ET');
     await page.getByRole('button', { name: 'Save Changes' }).click();
 
     await expect(page.getByRole('status')).toContainText('Changes to CO 1001 saved');
@@ -42,7 +47,7 @@ test.describe('Cow list and record', () => {
       sireRegistryId: 'HO840003258825379',
       damRegistryId: null,
       paternalGrandsireRegistryId: null,
-      maternalGrandsireRegistryId: 'HO840003236792832',
+      maternalGrandsireRegistryId: '744HO17043',
     });
     // Saved traits go back (the server keeps only changes); the untouched count keeps the exact score.
     expect(sent[0].cow['linearClassifications']).toEqual({ STATURE: 6, UDDER_DEPTH: 8 });

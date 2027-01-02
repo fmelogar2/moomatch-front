@@ -228,7 +228,9 @@
     },
     "pedigree": {
       "title": "Pedigree",
-      "hint": "Registry ID of each ancestor (e.g. HO840003283437601). Leave unknown ones blank. Used to compute inbreeding with each bull.",
+      "hint": "For the sire and grandsires you can also type the short semen (NAAB) code, e.g. 744HO17043: the bull's registry ID and name appear below and the registry ID is stored. Leave unknown ones blank. Used to compute inbreeding with each bull; a bull not identified in the catalog counts as unknown.",
+      "notInCatalog": "Bull not identified in catalog",
+      "noName": "No name in the catalog",
       "sireRegistryId": "Sire",
       "damRegistryId": "Dam",
       "paternalGrandsireRegistryId": "Paternal grandsire",
@@ -257,6 +259,7 @@
     "hideColumns": "Hide Columns",
     "formatNotes": "The template follows the app's language. Files in English or Spanish both import: headers are matched ignoring case and accents in either language, and option values can be the English code or the Spanish value. Dates: YYYY-MM-DD or DD/MM/YYYY. Decimals accept a comma or a dot. CSV may use ',' or ';'. Health events are not imported; add them from manual entry.",
     "col": {
+      "pedigree": "Pedigree (bulls)",
       "column": "Column",
       "alias": "Spanish name",
       "type": "Type",

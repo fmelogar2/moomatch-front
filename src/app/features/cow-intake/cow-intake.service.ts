@@ -129,6 +129,22 @@ export interface CowDetails {
   healthEvents: { id: string; eventType: HealthEventType; severity: HealthSeverity | null; occurredAt: string }[];
 }
 
+/**
+ * What a pedigree code stands for in the bull catalog (POST /cows/reference/bull-lookup). registryId
+ * is what the server stores: the bull's registration number when identified, otherwise the code as typed.
+ */
+export interface BullMatch {
+  code: string;
+  registryId: string;
+  name: string | null;
+  identified: boolean;
+}
+
+/** The key the server matches a typed pedigree code by. */
+export function pedigreeCodeKey(value: string | null | undefined): string {
+  return (value ?? '').trim().toUpperCase();
+}
+
 /** A herd cows can be imported into (subset of HerdProfile). */
 export interface HerdOption {
   id: string;
@@ -146,6 +162,13 @@ export class CowIntakeService {
   }
 
   /** Breed ideal and average per trait, from the WHFF edition scoring uses. Empty if unavailable. */
+  /** Matches for the distinct non-blank codes; an empty list needs no request. */
+  lookupBulls(codes: string[]): Observable<BullMatch[]> {
+    const distinct = [...new Set(codes.map(pedigreeCodeKey).filter((c) => c !== ''))];
+    if (distinct.length === 0) return of([]);
+    return this.http.post<BullMatch[]>(`${environment.apiBaseUrl}/cows/reference/bull-lookup`, { codes: distinct });
+  }
+
   getTraitStandards(): Observable<TraitStandard[]> {
     return this.http
       .get<{ traits?: TraitStandard[] }>(`${environment.apiBaseUrl}/cows/reference/whff-editions/current`)

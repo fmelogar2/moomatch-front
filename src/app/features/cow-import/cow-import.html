@@ -159,6 +159,7 @@
                   <th class="py-xs pr-md">{{ 'cowImport.col.row' | transloco }}</th>
                   <th class="py-xs pr-md">{{ 'cowImport.col.identifier' | transloco }}</th>
                   <th class="py-xs pr-md">{{ 'cowImport.col.status' | transloco }}</th>
+                  <th class="py-xs pr-md">{{ 'cowImport.col.pedigree' | transloco }}</th>
                   <th class="py-xs">{{ 'cowImport.col.issues' | transloco }}</th>
                 </tr>
               </thead>
@@ -172,6 +173,21 @@
                         <span class="px-sm py-[2px] rounded-full bg-primary/10 text-primary font-label-caps text-label-caps">{{ 'cowImport.statusOk' | transloco }}</span>
                       } @else {
                         <span class="px-sm py-[2px] rounded-full bg-error/10 text-error font-label-caps text-label-caps">{{ 'cowImport.statusError' | transloco }}</span>
+                      }
+                    </td>
+                    <td class="py-xs pr-md" data-testid="row-pedigree">
+                      @for (b of rowBulls(row); track b.roleKey) {
+                        <div>
+                          <span class="text-on-surface-variant">{{ (b.roleKey | transloco) + ': ' }}</span>
+                          <span class="font-data-mono">{{ b.code }}</span>
+                          @if (b.match; as m) {
+                            @if (m.identified) {
+                              <div class="text-on-surface-variant"><span class="font-data-mono">{{ m.registryId }}</span> · {{ m.name || ('cowIntake.pedigree.noName' | transloco) }}</div>
+                            } @else {
+                              <div class="text-error">{{ 'cowIntake.pedigree.notInCatalog' | transloco }}</div>
+                            }
+                          }
+                        </div>
                       }
                     </td>
                     <td class="py-xs text-error">

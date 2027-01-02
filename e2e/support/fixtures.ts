@@ -422,6 +422,24 @@ export async function mockBackend(page: Page, options: MockBackendOptions = {}):
       await fulfillJson(route, herdId === 'herd-1' ? MATING.cows : []);
       return;
     }
+    if (path.endsWith('/api/cows/reference/bull-lookup')) {
+      const catalog: Record<string, [string, string]> = {
+        '744HO17043': ['HO840003260842983', 'MR TATOO FLASH-ET'],
+        HO840003260842983: ['HO840003260842983', 'MR TATOO FLASH-ET'],
+        HO840003258825379: ['HO840003258825379', 'RIPCORD'],
+      };
+      const { codes } = request.postDataJSON() as { codes: string[] };
+      await fulfillJson(
+        route,
+        codes.map((code) => {
+          const bull = catalog[code];
+          return bull
+            ? { code, registryId: bull[0], name: bull[1], identified: true }
+            : { code, registryId: code, name: null, identified: false };
+        }),
+      );
+      return;
+    }
     if (path.endsWith('/api/cows/reference/whff-editions/current')) {
       const t = (traitCode: string, idealMin: number, idealMax: number, populationMean: number) => ({
         traitCode,

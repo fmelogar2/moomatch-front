@@ -228,7 +228,9 @@
     },
     "pedigree": {
       "title": "Pedigrí",
-      "hint": "Número de registro de cada ancestro (por ejemplo HO840003283437601). Para el padre y los abuelos también puedes escribir el código de la pajilla (NAAB, por ejemplo 744HO17043): se cambia solo por el número de registro del toro. Deja en blanco los que no conozcas. Se usa para calcular la consanguinidad con cada toro.",
+      "hint": "Para el padre y los abuelos también puedes escribir el código corto de la pajilla (NAAB, por ejemplo 744HO17043): debajo aparecen el número de registro y el nombre del toro, y se guarda el número de registro. Deja en blanco los que no conozcas. Se usa para calcular la consanguinidad con cada toro; un toro no identificado en catálogo cuenta como desconocido.",
+      "notInCatalog": "Toro no identificado en catálogo",
+      "noName": "Sin nombre en el catálogo",
       "sireRegistryId": "Padre",
       "damRegistryId": "Madre",
       "paternalGrandsireRegistryId": "Abuelo paterno",
@@ -257,6 +259,7 @@
     "hideColumns": "Ocultar columnas",
     "formatNotes": "La plantilla sale en el idioma de la aplicación. Se importan archivos en español o en inglés: los encabezados se comparan sin importar mayúsculas ni tildes en cualquiera de los dos idiomas, y las opciones aceptan el valor en español o el código en inglés. Fechas: AAAA-MM-DD o DD/MM/AAAA. Los decimales aceptan coma o punto. El CSV puede usar ',' o ';'. Los eventos de salud no se importan; agrégalos desde el ingreso manual.",
     "col": {
+      "pedigree": "Pedigrí (toros)",
       "column": "Columna",
       "alias": "Nombre en inglés",
       "type": "Tipo",

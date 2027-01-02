@@ -3,7 +3,14 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
-import { BulkIntakeResult, CowIntakeService, HerdOption } from '../cow-intake/cow-intake.service';
+import {
+  BulkIntakeResult,
+  BullMatch,
+  CowIntakeService,
+  HerdOption,
+  pedigreeCodeKey,
+} from '../cow-intake/cow-intake.service';
+import { ImportRow } from './cow-import.parser';
 import {
   IMPORT_COLUMNS,
   TEMPLATE_COLUMNS,
@@ -62,6 +69,8 @@ export class CowImportComponent {
     () => this.herds()?.find((h) => h.id === this.herdId())?.name ?? '',
   );
   readonly showColumns = signal(false);
+  /** Catalog matches of the sire and grandsire codes in the file, by pedigreeCodeKey. */
+  readonly bullMatches = signal<Record<string, BullMatch>>({});
   readonly dragOver = signal(false);
 
   readonly validRows = computed(() =>
@@ -105,6 +114,32 @@ export class CowImportComponent {
     if (file) await this.load(file);
   }
 
+  /** The bull ancestors of a row with what the catalog says of each, for the preview. */
+  rowBulls(row: ImportRow): { roleKey: string; code: string; match: BullMatch | null }[] {
+    const p = row.payload?.pedigree;
+    if (!p) return [];
+    return [
+      { roleKey: 'cowList.pedigree.sire', code: p.sireRegistryId },
+      { roleKey: 'cowList.pedigree.pgs', code: p.paternalGrandsireRegistryId },
+      { roleKey: 'cowList.pedigree.mgs', code: p.maternalGrandsireRegistryId },
+    ]
+      .filter((b): b is { roleKey: string; code: string } => !!b.code)
+      .map((b) => ({ ...b, match: this.bullMatches()[pedigreeCodeKey(b.code)] ?? null }));
+  }
+
+  private lookupBulls(rows: ImportRow[]): void {
+    this.bullMatches.set({});
+    const codes = rows.flatMap((r) => {
+      const p = r.payload?.pedigree;
+      return p ? [p.sireRegistryId, p.paternalGrandsireRegistryId, p.maternalGrandsireRegistryId] : [];
+    }).filter((c): c is string => !!c);
+    // The preview works without it: the server matches the codes again when importing.
+    this.cowIntakeService.lookupBulls(codes).subscribe({
+      next: (matches) => this.bullMatches.set(Object.fromEntries(matches.map((m) => [pedigreeCodeKey(m.code), m]))),
+      error: () => undefined,
+    });
+  }
+
   async load(file: File): Promise<void> {
     this.fileName.set(file.name);
     this.reading.set(true);
@@ -112,8 +147,10 @@ export class CowImportComponent {
     this.result.set(null);
     try {
       const rows = await this.readRows(file);
-      this.result.set(parseImportRows(rows));
+      const parsed = parseImportRows(rows);
+      this.result.set(parsed);
       this.stage.set('preview');
+      this.lookupBulls(parsed.rows);
     } catch {
       this.readError.set(true);
     } finally {

@@ -71,10 +71,11 @@ El pedigrí se usa para calcular la consanguinidad esperada con cada toro. Use e
 completo (raza + país + número, como lo publica la NAAB: `HO840003283437601`); espacios y guiones se ignoran.
 Un ancestro en blanco queda como desconocido.
 
-Para el padre y los abuelos también se acepta el código de la pajilla (NAAB, p. ej. `744HO17043`):
-al guardar se cambia por el número de registro del toro según el catálogo. Si el catálogo no tiene
-ese código, el archivo se rechaza con un mensaje que nombra la vaca, para corregirlo o escribir el
-número de registro. La madre no tiene código de pajilla: su ID se guarda tal cual.
+Para el padre y los abuelos también se acepta el código corto de la pajilla (NAAB, p. ej.
+`744HO17043`). La vista previa muestra debajo de cada código el número de registro y el nombre del
+toro según el catálogo, y al importar se guarda el número de registro. Un código que el catálogo no
+tiene muestra «Toro no identificado en catálogo» y se guarda tal cual; para la consanguinidad ese
+ancestro cuenta como desconocido. La madre no tiene código de pajilla: su ID se guarda tal cual.
 
 ## Valores de las opciones
 

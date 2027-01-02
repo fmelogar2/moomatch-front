@@ -195,7 +195,6 @@ export async function mockBackend(page: Page, options: MockBackendOptions = {}):
     production: { lactationNumber: 2, daysInMilk: 140, milkYieldKg: 31, fatPercent: 3.7, proteinPercent: 3.2, solidsPercent: null, somaticCellScore: 3.32, measurementBasis: 'LACTATION_AVERAGE' },
     reproductiveStatus: { status: 'FRESH', lastCalvingDate: '2026-09-15T00:00:00Z', daysOpen: null, eligibleForMating: true },
     healthEvents: [{ id: 'h1', eventType: 'MASTITIS', severity: 'MILD', occurredAt: '2026-11-02T00:00:00Z' }],
-    pedigreeBullNames: { HO840003258825379: 'RIPCORD' },
   };
 
   // Mutable per test, so a herd created through POST /api/herds shows up in the next GET.
@@ -421,6 +420,24 @@ export async function mockBackend(page: Page, options: MockBackendOptions = {}):
     if (path.endsWith('/api/cows') && request.method() === 'GET') {
       const herdId = new URL(request.url()).searchParams.get('herdId');
       await fulfillJson(route, herdId === 'herd-1' ? MATING.cows : []);
+      return;
+    }
+    if (path.endsWith('/api/cows/reference/bull-lookup')) {
+      const catalog: Record<string, [string, string]> = {
+        '744HO17043': ['HO840003260842983', 'MR TATOO FLASH-ET'],
+        HO840003260842983: ['HO840003260842983', 'MR TATOO FLASH-ET'],
+        HO840003258825379: ['HO840003258825379', 'RIPCORD'],
+      };
+      const { codes } = request.postDataJSON() as { codes: string[] };
+      await fulfillJson(
+        route,
+        codes.map((code) => {
+          const bull = catalog[code];
+          return bull
+            ? { code, registryId: bull[0], name: bull[1], identified: true }
+            : { code, registryId: code, name: null, identified: false };
+        }),
+      );
       return;
     }
     if (path.endsWith('/api/cows/reference/whff-editions/current')) {

@@ -1,5 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subject, catchError, debounceTime, distinctUntilChanged, filter, map, of, switchMap } from 'rxjs';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
@@ -11,6 +13,7 @@ import {
   BreedingObjectiveCode,
   CowDetails,
   CowIntakePayload,
+  BullMatch,
   CowIntakeService,
   HealthEventInput,
   HealthEventType,
@@ -20,6 +23,7 @@ import {
   ReproductiveStatusCode,
   TraitCategory,
   TraitDefinition,
+  pedigreeCodeKey,
 } from './cow-intake.service';
 
 type IntakeTab = 'linear' | 'production' | 'reproductive' | 'health';
@@ -67,8 +71,9 @@ export class CowIntakeComponent implements OnInit {
   readonly loadFailed = signal(false);
   /** Record screen: the identifier as saved, for the title. */
   readonly savedName = signal('');
-  /** Catalog names of the saved sire and grandsires, by registration number. */
-  readonly bullNames = signal<Record<string, string>>({});
+  /** Catalog matches of the typed sire and grandsire codes, by pedigreeCodeKey. */
+  readonly bullMatches = signal<Record<string, BullMatch>>({});
+  private readonly bullCodes = new Subject<string>();
   /** Record screen: health events already on file (read-only; new ones are added below). */
   readonly existingHealthEvents = signal<CowDetails['healthEvents']>([]);
   /** Record screen: the score on file and the count shown for it, so an untouched count keeps the exact score. */
@@ -148,6 +153,45 @@ export class CowIntakeComponent implements OnInit {
   ];
   readonly healthSeverityOptions: HealthSeverity[] = ['MILD', 'MODERATE', 'SEVERE'];
 
+  constructor() {
+    // While typing, each code is looked up once, after a pause.
+    this.bullCodes
+      .pipe(
+        debounceTime(350),
+        map(pedigreeCodeKey),
+        filter((code) => code !== '' && !this.bullMatches()[code]),
+        distinctUntilChanged(),
+        switchMap((code) => this.cowIntakeService.lookupBulls([code]).pipe(catchError(() => of([])))),
+        takeUntilDestroyed(),
+      )
+      .subscribe((matches) => this.addBullMatches(matches));
+  }
+
+  /** Called on each keystroke in a bull's pedigree field. */
+  onBullCode(value: string): void {
+    this.bullCodes.next(value);
+  }
+
+  /** The catalog match of a field's current code; null while unknown or blank. */
+  bullMatch(value: string): BullMatch | null {
+    return this.bullMatches()[pedigreeCodeKey(value)] ?? null;
+  }
+
+  private addBullMatches(matches: BullMatch[]): void {
+    if (matches.length === 0) return;
+    const next = { ...this.bullMatches() };
+    for (const m of matches) next[pedigreeCodeKey(m.code)] = m;
+    this.bullMatches.set(next);
+  }
+
+  private lookupPedigreeBulls(): void {
+    const p = this.pedigree;
+    this.cowIntakeService
+      .lookupBulls([p.sireRegistryId, p.paternalGrandsireRegistryId, p.maternalGrandsireRegistryId])
+      .pipe(catchError(() => of([])))
+      .subscribe((matches) => this.addBullMatches(matches));
+  }
+
   ngOnInit(): void {
     this.cowIntakeService.getTraitDefinitions().subscribe((defs) => {
       this.traitDefinitions.set(defs);
@@ -186,7 +230,6 @@ export class CowIntakeComponent implements OnInit {
   /** Puts a saved cow's current values in the form. */
   private fillFrom(details: CowDetails): void {
     const { cow, production, reproductiveStatus } = details;
-    this.bullNames.set(details.pedigreeBullNames ?? {});
     this.herdId = cow.herdId;
     this.identifier = cow.identifier;
     this.savedName.set(cow.identifier);
@@ -231,6 +274,7 @@ export class CowIntakeComponent implements OnInit {
       paternalGrandsireRegistryId: p?.paternalGrandsireRegistryId ?? '',
       maternalGrandsireRegistryId: p?.maternalGrandsireRegistryId ?? '',
     };
+    this.lookupPedigreeBulls();
   }
 
   /** Health event date (ISO instant) as a calendar date. */

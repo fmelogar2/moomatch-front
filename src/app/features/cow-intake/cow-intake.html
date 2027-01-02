@@ -84,10 +84,12 @@
         <div class="flex flex-col gap-md">
           <div>
             <label class="block font-label-caps text-label-caps text-on-surface-variant mb-xs" for="sire">{{ 'cowIntake.pedigree.sireRegistryId' | transloco }}</label>
-            <input id="sire" name="sire" type="text" maxlength="128" [(ngModel)]="pedigree.sireRegistryId" placeholder="HO840003283437601 / 744HO17043"
+            <input id="sire" name="sire" type="text" maxlength="128" [(ngModel)]="pedigree.sireRegistryId" (ngModelChange)="onBullCode($event)" placeholder="HO840003283437601 / 744HO17043"
               class="w-full font-data-mono text-data-mono bg-surface-container-low border border-outline-variant rounded px-sm py-sm focus:border-primary focus:ring-1 focus:ring-primary outline-none" />
-            @if (bullNames()[pedigree.sireRegistryId.trim().toUpperCase()]; as name) {
-              <p class="font-body-sm text-body-sm text-on-surface-variant mt-xs" data-testid="sire-name">{{ name }}</p>
+            @if (bullMatch(pedigree.sireRegistryId); as m) {
+              <p class="font-body-sm text-body-sm mt-xs" [class.text-on-surface-variant]="m.identified" [class.text-error]="!m.identified" data-testid="sire-match">
+                @if (m.identified) { <span class="font-data-mono">{{ m.registryId }}</span> · {{ m.name || ('cowIntake.pedigree.noName' | transloco) }} } @else { {{ 'cowIntake.pedigree.notInCatalog' | transloco }} }
+              </p>
             }
           </div>
           <div>
@@ -97,18 +99,22 @@
           </div>
           <div>
             <label class="block font-label-caps text-label-caps text-on-surface-variant mb-xs" for="paternal-grandsire">{{ 'cowIntake.pedigree.paternalGrandsireRegistryId' | transloco }}</label>
-            <input id="paternal-grandsire" name="paternal-grandsire" type="text" maxlength="128" [(ngModel)]="pedigree.paternalGrandsireRegistryId" placeholder="HO840003283437601 / 744HO17043"
+            <input id="paternal-grandsire" name="paternal-grandsire" type="text" maxlength="128" [(ngModel)]="pedigree.paternalGrandsireRegistryId" (ngModelChange)="onBullCode($event)" placeholder="HO840003283437601 / 744HO17043"
               class="w-full font-data-mono text-data-mono bg-surface-container-low border border-outline-variant rounded px-sm py-sm focus:border-primary focus:ring-1 focus:ring-primary outline-none" />
-            @if (bullNames()[pedigree.paternalGrandsireRegistryId.trim().toUpperCase()]; as name) {
-              <p class="font-body-sm text-body-sm text-on-surface-variant mt-xs" data-testid="paternal-grandsire-name">{{ name }}</p>
+            @if (bullMatch(pedigree.paternalGrandsireRegistryId); as m) {
+              <p class="font-body-sm text-body-sm mt-xs" [class.text-on-surface-variant]="m.identified" [class.text-error]="!m.identified" data-testid="paternal-grandsire-match">
+                @if (m.identified) { <span class="font-data-mono">{{ m.registryId }}</span> · {{ m.name || ('cowIntake.pedigree.noName' | transloco) }} } @else { {{ 'cowIntake.pedigree.notInCatalog' | transloco }} }
+              </p>
             }
           </div>
           <div>
             <label class="block font-label-caps text-label-caps text-on-surface-variant mb-xs" for="maternal-grandsire">{{ 'cowIntake.pedigree.maternalGrandsireRegistryId' | transloco }}</label>
-            <input id="maternal-grandsire" name="maternal-grandsire" type="text" maxlength="128" [(ngModel)]="pedigree.maternalGrandsireRegistryId" placeholder="HO840003283437601 / 744HO17043"
+            <input id="maternal-grandsire" name="maternal-grandsire" type="text" maxlength="128" [(ngModel)]="pedigree.maternalGrandsireRegistryId" (ngModelChange)="onBullCode($event)" placeholder="HO840003283437601 / 744HO17043"
               class="w-full font-data-mono text-data-mono bg-surface-container-low border border-outline-variant rounded px-sm py-sm focus:border-primary focus:ring-1 focus:ring-primary outline-none" />
-            @if (bullNames()[pedigree.maternalGrandsireRegistryId.trim().toUpperCase()]; as name) {
-              <p class="font-body-sm text-body-sm text-on-surface-variant mt-xs" data-testid="maternal-grandsire-name">{{ name }}</p>
+            @if (bullMatch(pedigree.maternalGrandsireRegistryId); as m) {
+              <p class="font-body-sm text-body-sm mt-xs" [class.text-on-surface-variant]="m.identified" [class.text-error]="!m.identified" data-testid="maternal-grandsire-match">
+                @if (m.identified) { <span class="font-data-mono">{{ m.registryId }}</span> · {{ m.name || ('cowIntake.pedigree.noName' | transloco) }} } @else { {{ 'cowIntake.pedigree.notInCatalog' | transloco }} }
+              </p>
             }
           </div>
         </div>

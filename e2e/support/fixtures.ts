@@ -195,6 +195,7 @@ export async function mockBackend(page: Page, options: MockBackendOptions = {}):
     production: { lactationNumber: 2, daysInMilk: 140, milkYieldKg: 31, fatPercent: 3.7, proteinPercent: 3.2, solidsPercent: null, somaticCellScore: 3.32, measurementBasis: 'LACTATION_AVERAGE' },
     reproductiveStatus: { status: 'FRESH', lastCalvingDate: '2026-09-15T00:00:00Z', daysOpen: null, eligibleForMating: true },
     healthEvents: [{ id: 'h1', eventType: 'MASTITIS', severity: 'MILD', occurredAt: '2026-11-02T00:00:00Z' }],
+    pedigreeBullNames: { HO840003258825379: 'RIPCORD' },
   };
 
   // Mutable per test, so a herd created through POST /api/herds shows up in the next GET.

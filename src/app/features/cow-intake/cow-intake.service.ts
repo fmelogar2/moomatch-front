@@ -127,6 +127,8 @@ export interface CowDetails {
   /** Dates as ISO instants. */
   reproductiveStatus: { status: ReproductiveStatusCode; lastCalvingDate: string | null; daysOpen: number | null } | null;
   healthEvents: { id: string; eventType: HealthEventType; severity: HealthSeverity | null; occurredAt: string }[];
+  /** Catalog names of the sire and grandsires, by registration number. */
+  pedigreeBullNames?: Record<string, string>;
 }
 
 /** A herd cows can be imported into (subset of HerdProfile). */

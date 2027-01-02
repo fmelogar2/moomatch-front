@@ -25,6 +25,7 @@ test.describe('Cow list and record', () => {
     await expect(page.locator('#cow-id')).toHaveValue('CO 1001');
     await expect(page.locator('#herd')).toBeDisabled();
     await expect(page.locator('#sire')).toHaveValue('HO840003258825379');
+    await expect(page.getByTestId('sire-name')).toHaveText('RIPCORD');
     await page.getByRole('button', { name: 'Production' }).click();
     await expect(page.getByTestId('somatic-cell-count')).toHaveValue('125,000');
     await page.getByRole('button', { name: 'Health Events' }).click();

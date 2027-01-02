@@ -228,7 +228,7 @@
     },
     "pedigree": {
       "title": "Pedigree",
-      "hint": "Registry ID of each ancestor (e.g. HO840003283437601). Leave unknown ones blank. Used to compute inbreeding with each bull.",
+      "hint": "Registry ID of each ancestor (e.g. HO840003283437601). For the sire and grandsires you can also type the semen (NAAB) code, e.g. 744HO17043: it is replaced by the bull's registry ID. Leave unknown ones blank. Used to compute inbreeding with each bull.",
       "sireRegistryId": "Sire",
       "damRegistryId": "Dam",
       "paternalGrandsireRegistryId": "Paternal grandsire",

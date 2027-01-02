@@ -84,8 +84,11 @@
         <div class="flex flex-col gap-md">
           <div>
             <label class="block font-label-caps text-label-caps text-on-surface-variant mb-xs" for="sire">{{ 'cowIntake.pedigree.sireRegistryId' | transloco }}</label>
-            <input id="sire" name="sire" type="text" maxlength="128" [(ngModel)]="pedigree.sireRegistryId" placeholder="HO840003283437601"
+            <input id="sire" name="sire" type="text" maxlength="128" [(ngModel)]="pedigree.sireRegistryId" placeholder="HO840003283437601 / 744HO17043"
               class="w-full font-data-mono text-data-mono bg-surface-container-low border border-outline-variant rounded px-sm py-sm focus:border-primary focus:ring-1 focus:ring-primary outline-none" />
+            @if (bullNames()[pedigree.sireRegistryId.trim().toUpperCase()]; as name) {
+              <p class="font-body-sm text-body-sm text-on-surface-variant mt-xs" data-testid="sire-name">{{ name }}</p>
+            }
           </div>
           <div>
             <label class="block font-label-caps text-label-caps text-on-surface-variant mb-xs" for="dam">{{ 'cowIntake.pedigree.damRegistryId' | transloco }}</label>
@@ -94,13 +97,19 @@
           </div>
           <div>
             <label class="block font-label-caps text-label-caps text-on-surface-variant mb-xs" for="paternal-grandsire">{{ 'cowIntake.pedigree.paternalGrandsireRegistryId' | transloco }}</label>
-            <input id="paternal-grandsire" name="paternal-grandsire" type="text" maxlength="128" [(ngModel)]="pedigree.paternalGrandsireRegistryId" placeholder="HO840003283437601"
+            <input id="paternal-grandsire" name="paternal-grandsire" type="text" maxlength="128" [(ngModel)]="pedigree.paternalGrandsireRegistryId" placeholder="HO840003283437601 / 744HO17043"
               class="w-full font-data-mono text-data-mono bg-surface-container-low border border-outline-variant rounded px-sm py-sm focus:border-primary focus:ring-1 focus:ring-primary outline-none" />
+            @if (bullNames()[pedigree.paternalGrandsireRegistryId.trim().toUpperCase()]; as name) {
+              <p class="font-body-sm text-body-sm text-on-surface-variant mt-xs" data-testid="paternal-grandsire-name">{{ name }}</p>
+            }
           </div>
           <div>
             <label class="block font-label-caps text-label-caps text-on-surface-variant mb-xs" for="maternal-grandsire">{{ 'cowIntake.pedigree.maternalGrandsireRegistryId' | transloco }}</label>
-            <input id="maternal-grandsire" name="maternal-grandsire" type="text" maxlength="128" [(ngModel)]="pedigree.maternalGrandsireRegistryId" placeholder="HO840003283437601"
+            <input id="maternal-grandsire" name="maternal-grandsire" type="text" maxlength="128" [(ngModel)]="pedigree.maternalGrandsireRegistryId" placeholder="HO840003283437601 / 744HO17043"
               class="w-full font-data-mono text-data-mono bg-surface-container-low border border-outline-variant rounded px-sm py-sm focus:border-primary focus:ring-1 focus:ring-primary outline-none" />
+            @if (bullNames()[pedigree.maternalGrandsireRegistryId.trim().toUpperCase()]; as name) {
+              <p class="font-body-sm text-body-sm text-on-surface-variant mt-xs" data-testid="maternal-grandsire-name">{{ name }}</p>
+            }
           </div>
         </div>
       </section>

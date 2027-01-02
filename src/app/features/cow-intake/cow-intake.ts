@@ -67,6 +67,8 @@ export class CowIntakeComponent implements OnInit {
   readonly loadFailed = signal(false);
   /** Record screen: the identifier as saved, for the title. */
   readonly savedName = signal('');
+  /** Catalog names of the saved sire and grandsires, by registration number. */
+  readonly bullNames = signal<Record<string, string>>({});
   /** Record screen: health events already on file (read-only; new ones are added below). */
   readonly existingHealthEvents = signal<CowDetails['healthEvents']>([]);
   /** Record screen: the score on file and the count shown for it, so an untouched count keeps the exact score. */
@@ -184,6 +186,7 @@ export class CowIntakeComponent implements OnInit {
   /** Puts a saved cow's current values in the form. */
   private fillFrom(details: CowDetails): void {
     const { cow, production, reproductiveStatus } = details;
+    this.bullNames.set(details.pedigreeBullNames ?? {});
     this.herdId = cow.herdId;
     this.identifier = cow.identifier;
     this.savedName.set(cow.identifier);

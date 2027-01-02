@@ -9,8 +9,7 @@ import { Page, Route, test as base, expect } from '@playwright/test';
  * MooMatch API under /api/**. Everything else in the app (routing, guard, provisioning, every
  * screen) runs for real in the browser.
  *
- * API calls with no explicit fixture answer 503. Screens not wired to the backend yet fall back to
- * their in-app mock data; the recommendation and herd-optimization screens show the error.
+ * API calls with no explicit fixture answer 503, and the screens show the error.
  */
 
 export type TestRole = 'FARM_ADMIN' | 'BREEDER_TECHNICIAN';
@@ -21,7 +20,9 @@ export interface MockBackendOptions {
   noInvitation?: boolean;
   /** Mark the signed-in user as platform owner and serve /backoffice/platform/*. */
   platformOwner?: boolean;
-  /** Answer 503 to every recommendation, bull and herd-optimization call. */
+  /** Someone else saves the program configuration between this user's load and save. */
+  configConflict?: boolean;
+  /** Answer 503 to every recommendation, bull, herd-optimization, dashboard, outcome and program-config call. */
   matingDown?: boolean;
 }
 
@@ -222,13 +223,31 @@ export async function mockBackend(page: Page, options: MockBackendOptions = {}):
     { id: 'job-2', herdId: 'herd-1', status: 'FAILED', startedAt: '2026-12-28T15:00:00Z', completedAt: '2026-12-28T15:00:04Z', errorMessage: 'boom' },
   ];
 
+  // Program configuration of both herds; a save bumps the version and logs each change, like the real API.
+  const config = (herdId: string) => ({
+    herdId, inbreedingThreshold: 0.0625, reliabilityFloor: 0.65, youngSireFloor: 0.4, minimumBreedPurity: 0.9375, objectiveWeightOverrides: null,
+    showWeightsCountry: 'COL', showTraitWeights: { RIB_STRUCTURE: 0.2, UDDER_DEPTH: 0.08 }, version: 3,
+  });
+  const configs: Record<string, Record<string, unknown>> = { 'herd-1': config('herd-1'), 'herd-2': { ...config('herd-2'), inbreedingThreshold: 0.1 } };
+  const configLog: Record<string, unknown>[] = [
+    { id: 'log-1', field: 'reliabilityFloor', oldValue: '0.7000', newValue: '0.65', changedBy: 'user-1', changedAt: '2026-12-20T15:00:00Z' },
+  ];
+  let conflictPending = options.configConflict === true;
+
+  const pendingOutcome = (id: string, cow: number, expectedCalvingDate: string | null) => ({
+    recommendationId: id, cowId: `cow-${cow}`, cowIdentifier: MATING.cows[cow - 1].identifier, herdId: 'herd-1', herdName: 'Main Herd',
+    bullRegistryId: MATING.bulls[0].registryId, bullName: 'JACO', fitScore: 89.87, bullMilkPta: 1842, bullProductiveLifePta: null,
+    confirmedAt: expectedCalvingDate ? '2026-01-10T15:00:00Z' : null, expectedCalvingDate,
+  });
+  const pendingOutcomes = [pendingOutcome('rec-8', 1, '2020-10-17'), pendingOutcome('rec-9', 2, '2099-10-17')];
+
   /** Returns true when it answered. */
   const answerMating = async (route: Route, path: string, method: string): Promise<boolean> => {
     const reply = async (body: unknown, status = 200) => {
       await fulfillJson(route, body, status);
       return true;
     };
-    const mating = /\/api\/(recommendations|bulls|herd-optimization)/.test(path);
+    const mating = /\/api\/(recommendations|bulls|herd-optimization|dashboard|mating-outcomes)|program-config/.test(path);
     if (mating && options.matingDown) {
       return reply({ message: 'down' }, 503);
     }
@@ -306,8 +325,62 @@ export async function mockBackend(page: Page, options: MockBackendOptions = {}):
     if (bull) {
       return reply(MATING.bulls.find((b) => b.id === bull[1]));
     }
-    if (path.endsWith('/program-config') && path.includes('/herds/herd-1/') && method === 'GET') {
-      return reply({ herdId: 'herd-1', inbreedingThreshold: 0.0625, reliabilityFloor: 0.65, objectiveWeightOverrides: null, version: 3 });
+    const herdConfig = path.match(/\/backoffice\/herds\/([^/]+)\/program-config(\/history)?$/);
+    if (herdConfig && herdConfig[2]) {
+      return reply(herdConfig[1] === 'herd-1' ? configLog : []);
+    }
+    if (herdConfig && method === 'PUT') {
+      const stored = configs[herdConfig[1]];
+      const { expectedVersion, ...changes } = route.request().postDataJSON() as Record<string, unknown>;
+      if (conflictPending) {
+        conflictPending = false;
+        Object.assign(stored, { inbreedingThreshold: 0.05, version: 4 });
+      }
+      if (expectedVersion !== stored['version']) {
+        return reply({ message: 'stale' }, 409);
+      }
+      for (const field of ['inbreedingThreshold', 'reliabilityFloor', 'youngSireFloor', 'showWeightsCountry']) {
+        if (changes[field] !== stored[field]) {
+          configLog.unshift({
+            id: `log-${configLog.length + 1}`, field, oldValue: String(stored[field]), newValue: String(changes[field]), changedBy: 'user-1', changedAt: new Date().toISOString(),
+          });
+        }
+      }
+      return reply(Object.assign(stored, changes, { version: expectedVersion + 1 }));
+    }
+    if (herdConfig) {
+      return reply(configs[herdConfig[1]]);
+    }
+    if (path.endsWith('/backoffice/breeding-objectives')) {
+      return reply([
+        { code: 'TPI', traitWeights: { UDDER_DEPTH: 0.5, INDEX: 1.5 } },
+        { code: 'MILK', traitWeights: { MILK: 0.6, FAT: 0.4 } },
+      ]);
+    }
+    if (path.endsWith('/backoffice/show-weight-profiles')) {
+      return reply([{ countryCode: 'COL', countryName: 'Colombia' }, { countryCode: 'DEU', countryName: 'Germany' }]);
+    }
+    if (path.endsWith('/api/dashboard')) {
+      return reply({
+        totalCows: 21, cowsAddedLast30Days: 2, pendingDecisions: 4, pendingOutcomes: 3,
+        latestPlans: [{ jobId: 'job-1', herdName: 'Main Herd', generatedAt: '2026-12-29T15:00:04Z', cows: 3, assignedCows: 2, bulls: 2, averageFitScore: 85.54 }],
+        monthlyMatings: Array.from({ length: 12 }, (_, i) => ({ month: `2026-${String(i + 1).padStart(2, '0')}`, confirmed: i === 11 ? 3 : 0, averageFitScore: i === 11 ? 81.2 : null })),
+        recentActivity: [
+          { type: 'OUTCOME_LOGGED', occurredAt: '2026-12-30T15:00:00Z', actor: TEST_USER.email, herdName: 'Main Herd', cowIdentifier: 'CO 1002', bullName: null, outcome: 'STILLBORN', count: null },
+          { type: 'MATING_CONFIRMED', occurredAt: '2026-12-29T15:00:00Z', actor: TEST_USER.email, herdName: 'Main Herd', cowIdentifier: 'CO 1001', bullName: 'JACO', outcome: null, count: null },
+          { type: 'COWS_ADDED', occurredAt: '2026-12-28T15:00:00Z', actor: null, herdName: 'Main Herd', cowIdentifier: null, bullName: null, outcome: null, count: 20 },
+        ],
+      });
+    }
+    if (path.endsWith('/api/mating-outcomes/pending')) {
+      return reply(pendingOutcomes);
+    }
+    if (path.endsWith('/api/mating-outcomes') && method === 'POST') {
+      const body = route.request().postDataJSON() as { recommendationId: string };
+      const index = pendingOutcomes.findIndex((p) => p.recommendationId === body.recommendationId);
+      pendingOutcomes.splice(index, 1);
+      // rec-9 is the one somebody else logs first.
+      return body.recommendationId === 'rec-9' ? reply({ message: 'is CLOSED, expected CONFIRMED' }, 409) : reply({ id: 'outcome-1' });
     }
     const herdJobs = path.match(/\/api\/herd-optimization\/herds\/([^/]+)\/(jobs|mating-plans)$/);
     if (herdJobs && herdJobs[2] === 'jobs' && method === 'POST') {

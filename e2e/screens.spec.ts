@@ -1,22 +1,37 @@
 import { expect, mockBackend, signIn, test } from './support/fixtures';
 
 /**
- * Main interaction on each screen, against the faked API of support/fixtures.ts, or the in-app mock
- * data of the screens not wired to the backend yet.
+ * Main interaction on each screen, against the faked API of support/fixtures.ts.
  */
 
 test.describe('Dashboard', () => {
-  test('shows the KPI cards and the genetic progress chart', async ({ adminPage: page }) => {
-    await expect(page.getByText('Total Herd Size')).toBeVisible();
-    await expect(page.getByText('Active Breeding Recommendations')).toBeVisible();
-    await expect(page.getByText('Genetic Progress (Rolling 12 Months)')).toBeVisible();
+  test('shows the farm’s own numbers, plans, matings and activity', async ({ adminPage: page }) => {
+    await expect(page.getByTestId('stat-cows')).toContainText('21');
+    await expect(page.getByTestId('stat-cows')).toContainText('+2 in the last 30 days');
+    await expect(page.getByTestId('stat-decisions')).toContainText('4');
+    const plan = page.getByRole('link', { name: /Main Herd/ });
+    await expect(plan).toContainText('1 without a bull');
+    await expect(plan).toContainText('2 of 3 cows with a bull');
     await expect(page.locator('canvas').first()).toBeVisible();
+    const activity = page.getByTestId('activity').getByRole('listitem');
+    await expect(activity.nth(0)).toContainText('Outcome of cow CO 1002: Stillborn.');
+    await expect(activity.nth(1)).toContainText('Mating confirmed: cow CO 1001 with JACO.');
+    await expect(activity.nth(2)).toContainText('20 cows added to Main Herd.');
+
+    await plan.click();
+    await expect(page).toHaveURL(/\/herd-optimization\/results\/job-1$/);
   });
 
-  test('"View All Runs" opens the recommendation history', async ({ adminPage: page }) => {
+  test('the pending outcomes card opens the queue', async ({ adminPage: page }) => {
+    await page.getByTestId('stat-outcomes').click();
+
+    await expect(page).toHaveURL(/\/mating-outcomes$/);
+  });
+
+  test('"View All Runs" opens the optimization runs', async ({ adminPage: page }) => {
     await page.getByRole('button', { name: 'View All Runs' }).click();
 
-    await expect(page).toHaveURL(/\/recommendations\/history$/);
+    await expect(page).toHaveURL(/\/herd-optimization$/);
   });
 
   test('"Configure" starts a new optimization run', async ({ adminPage: page }) => {
@@ -149,7 +164,7 @@ test.describe('Recommendations', () => {
   test('a failing backend shows an error, never sample data', async ({ page, pageErrors: _ }) => {
     await mockBackend(page, { matingDown: true });
     await signIn(page);
-    for (const url of ['/recommendations/history', '/recommendations/rec-1', '/herd-optimization', '/herd-optimization/setup', '/herd-optimization/results/job-1']) {
+    for (const url of ['/dashboard', '/mating-outcomes', '/program-config', '/recommendations/history', '/recommendations/rec-1', '/herd-optimization', '/herd-optimization/setup', '/herd-optimization/results/job-1']) {
       await page.goto(url);
       await expect(page.getByRole('alert'), url).toHaveText('The server could not complete this. Try again.');
       await expect(page.locator('tbody tr'), url).toHaveCount(0);
@@ -158,22 +173,47 @@ test.describe('Recommendations', () => {
 });
 
 test.describe('Mating outcomes', () => {
-  test('logs an outcome for a pending mating and removes it from the queue', async ({
-    adminPage: page,
-  }) => {
+  test.beforeEach(async ({ adminPage: page }) => {
     await page.goto('/mating-outcomes');
-    const rows = page.locator('tbody tr');
-    await expect(rows.first()).toBeVisible();
-    const before = await rows.count();
-    expect(before).toBeGreaterThan(0);
+    await expect(page.locator('tbody tr')).toHaveCount(2);
+  });
 
-    await rows.first().click();
-    await expect(page.getByRole('heading', { name: /Log Outcome:/ })).toBeVisible();
+  test('logs the outcome with the calf linked and takes the mating off the queue', async ({ adminPage: page }) => {
+    const row = page.getByRole('row', { name: /CO 1001/ });
+    await expect(row).toContainText('JACO');
+    await expect(row.getByRole('img', { name: 'Past the estimated calving date' })).toBeVisible();
+    await row.click();
+    const save = page.getByRole('button', { name: 'Save Outcome' });
+    await save.click();
+    await expect(page.getByRole('alert')).toHaveText('Enter the date; it cannot be in the future.');
+    await page.getByLabel('Birth Date').fill('2026-12-20');
+    await save.click();
+    await expect(page.getByRole('alert')).toHaveText('Choose the sex of the calf.');
     await page.getByRole('button', { name: 'Heifer' }).click();
+    await page.getByLabel(/^Calf ID/).fill('CO 1001');
+    await save.click();
+    await expect(page.getByRole('alert')).toContainText('There is no cow with this ID in Main Herd.');
+    await page.getByLabel(/^Calf ID/).fill('co 1003');
+    const sent = page.waitForRequest((r) => r.url().endsWith('/api/mating-outcomes') && r.method() === 'POST');
+    await save.click();
+
+    expect((await sent).postDataJSON()).toEqual({
+      recommendationId: 'rec-8', status: 'LIVE_BIRTH_HEALTHY', birthDate: '2026-12-20T00:00:00Z', calfSex: 'HEIFER', calfId: 'cow-3', outcomeNotes: null,
+    });
+    await expect(page.getByRole('status')).toHaveText('Outcome saved for cow CO 1001. The mating is closed.');
+    await expect(page.locator('tbody tr')).toHaveCount(1);
+  });
+
+  test('an abortion needs no calf, and a mating logged by someone else says so', async ({ adminPage: page }) => {
+    await page.getByRole('row', { name: /CO 1002/ }).click();
+    await page.getByLabel('Outcome Status').selectOption('ABORTED');
+    await expect(page.getByRole('button', { name: 'Heifer' })).toHaveCount(0);
+    await expect(page.getByLabel(/^Calf ID/)).toHaveCount(0);
+    await page.getByLabel('Date', { exact: true }).fill('2026-12-20');
     await page.getByRole('button', { name: 'Save Outcome' }).click();
 
-    await expect(page.getByRole('heading', { name: /Log Outcome:/ })).toHaveCount(0);
-    await expect(rows).toHaveCount(before - 1);
+    await expect(page.getByRole('alert')).toHaveText('Someone else already logged the outcome of this mating.');
+    await expect(page.locator('tbody tr')).toHaveCount(1);
   });
 });
 
@@ -226,16 +266,61 @@ test.describe('Whole-herd optimization', () => {
 });
 
 test.describe('Program configuration (admin)', () => {
-  test('saves thresholds and shows the change history', async ({ adminPage: page }) => {
+  test('saves the thresholds of the chosen herd and adds the change to the history', async ({ adminPage: page }) => {
     await page.goto('/program-config');
-    await expect(page.getByRole('heading', { name: 'Genetic Thresholds' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Configuration History' })).toBeVisible();
-
+    const limit = page.getByLabel('Inbreeding Coefficient Limit');
+    await expect(limit).toHaveValue('6.25');
+    const history = page.getByTestId('config-history').getByRole('listitem');
+    await expect(history).toHaveCount(1);
+    await expect(history.first()).toContainText('Full Confidence Floor changed from 70% to 65%');
+    await expect(history.first()).toContainText('e2e.admin@moomatch.test');
     const save = page.getByRole('button', { name: 'Save Configuration' });
+    await expect(save).toBeDisabled();
+
+    await page.getByLabel('Young Sire Floor').fill('70');
+    await expect(page.getByRole('alert')).toHaveText('It cannot be above the full confidence floor.');
+    await expect(save).toBeDisabled();
+    await page.getByLabel('Young Sire Floor').fill('45');
+    await limit.fill('7');
+    await expect(page.getByLabel('Herd', { exact: true })).toBeDisabled();
+    const sent = page.waitForRequest((r) => r.url().endsWith('/program-config') && r.method() === 'PUT');
     await save.click();
 
-    await expect(save).toBeEnabled();
-    await expect(page.getByText(/Someone else changed this configuration/)).toHaveCount(0);
+    expect((await sent).postDataJSON()).toEqual({
+      inbreedingThreshold: 0.07, reliabilityFloor: 0.65, youngSireFloor: 0.45, objectiveWeightOverrides: null, showWeightsCountry: 'COL', expectedVersion: 3,
+    });
+    await expect(page.getByRole('status')).toContainText('Configuration saved.');
+    await expect(history).toHaveCount(3);
+
+    await page.getByLabel('Herd', { exact: true }).selectOption({ label: 'Old Herd (inactive)' });
+    await expect(limit).toHaveValue('10');
+    await expect(page.getByText(/No changes yet/)).toBeVisible();
+  });
+
+  test('shows the weights of each objective and the country of the show scorecard', async ({ adminPage: page }) => {
+    await page.goto('/program-config');
+    const weights = page.getByTestId('weights').getByRole('listitem');
+    await expect(weights.first()).toContainText('75%');
+    await expect(weights.nth(1)).toContainText('Udder Depth');
+    await page.getByRole('button', { name: /^Milk/ }).click();
+    await expect(weights.first()).toContainText('60%');
+
+    await page.getByRole('button', { name: /^Show/ }).click();
+    await page.getByLabel('Scorecard country').selectOption({ label: 'Germany' });
+    await expect(page.getByText('Save the configuration to see the weights of this country.')).toBeVisible();
+    await page.getByRole('button', { name: 'Discard Changes' }).click();
+    await expect(page.getByLabel('Scorecard country')).toHaveValue('COL');
+  });
+
+  test('a save over someone else’s change is rejected and loads their version', async ({ page, pageErrors: _ }) => {
+    await mockBackend(page, { configConflict: true });
+    await signIn(page);
+    await page.goto('/program-config');
+    await page.getByLabel('Inbreeding Coefficient Limit').fill('8');
+    await page.getByRole('button', { name: 'Save Configuration' }).click();
+
+    await expect(page.getByRole('alert')).toContainText('Someone else changed this configuration.');
+    await expect(page.getByLabel('Inbreeding Coefficient Limit')).toHaveValue('5');
   });
 });
 

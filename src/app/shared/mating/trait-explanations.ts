@@ -7,6 +7,11 @@ const MERITS = new Set(['INDEX', 'MILK', 'FAT', 'PROTEIN', 'SCS', 'DPR', 'PL']);
 /** Bulls are evaluated for these, but the cow intake does not capture them, so `trait.*` has no name. */
 const TRAITS_NOT_CAPTURED = new Set(['RUMP_WIDTH', 'CENTRAL_LIGAMENT', 'FRONT_TEAT_POSITION', 'REAR_TEAT_POSITION', 'UDDER_BALANCE']);
 
+/** i18n key with the name of a trait or merit code. */
+export function traitNameKey(code: string): string {
+  return MERITS.has(code) || TRAITS_NOT_CAPTURED.has(code) ? `mating.trait.${code}` : `trait.${code}.name`;
+}
+
 export interface ExplanationView {
   kind: 'corrects' | 'improves' | 'watch';
   icon: string;
@@ -20,14 +25,13 @@ export interface ExplanationView {
 export function toExplanationView(e: TraitExplanation): ExplanationView {
   const kind = e.description.startsWith('Watch') ? 'watch' : e.description.startsWith('Corrects') ? 'corrects' : 'improves';
   const merit = MERITS.has(e.traitCode);
-  const ownName = merit || TRAITS_NOT_CAPTURED.has(e.traitCode);
   const deficiency = e.cowDeficiencyZ;
   const cow = deficiency === null ? 'unknown' : deficiency >= 0.5 ? 'weaker' : deficiency <= -0.5 ? 'stronger' : 'average';
   const z = e.bullContributionZ;
   return {
     kind,
     icon: kind === 'watch' ? 'warning' : kind === 'corrects' ? 'check_circle' : 'trending_up',
-    nameKey: ownName ? `mating.trait.${e.traitCode}` : `trait.${e.traitCode}.name`,
+    nameKey: traitNameKey(e.traitCode),
     cowKey: merit && cow === 'unknown' ? null : `mating.explanation.${merit ? 'cowMerit' : 'cowTrait'}.${cow}`,
     bullKey: merit ? 'mating.explanation.bullMerit' : 'mating.explanation.bullTrait',
     z: z === null ? null : (z > 0 ? '+' : '') + z.toFixed(1),

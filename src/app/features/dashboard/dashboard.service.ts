@@ -1,119 +1,60 @@
-import { Injectable } from '@angular/core';
-import { Observable, of } from 'rxjs';
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable } from 'rxjs';
+import { environment } from '../../../environments/environment';
+import { MatingOutcomeStatus } from '../mating-outcomes/mating-outcomes.service';
 
-/**
- * Aggregate view-model for the Dashboard screen. Backed by several entities (HerdProfile,
- * MatingRecommendation, SecurityAuditEvent — see docs/moomatch-HLD.md Data Model) — there is no
- * single "Dashboard" entity, so this is a read/aggregation shape rather than a 1:1 entity mirror.
- * Once a dashboard/aggregation endpoint exists behind the API Gateway, swap the mock body below
- * for an HttpClient call returning this same shape.
- */
-export interface DashboardSummary {
-  totalHerdSize: number;
-  herdSizeDeltaMonth: number;
-  avgGeneticMerit: number;
-  avgGeneticMeritDeltaYtd: number;
-  pendingIntakes: number;
+/** The newest whole-herd plan of one active herd. */
+export interface HerdPlan {
+  jobId: string;
+  herdName: string;
+  generatedAt: string;
+  /** Every cow the run looked at, assigned or not. */
+  cows: number;
+  assignedCows: number;
+  bulls: number;
+  averageFitScore: number;
 }
 
-export interface ActiveRecommendationSummary {
-  id: string;
-  runLabel: string;
-  groupName: string;
-  cowCount: number;
-  sireCount: number;
-  objectiveLabelKey: string;
-  matchRatePercent: number;
-  confidence: 'high' | 'review';
+export interface MonthlyMatings {
+  /** YYYY-MM */
+  month: string;
+  confirmed: number;
+  /** Null in a month without confirmed matings. */
+  averageFitScore: number | null;
 }
 
-export interface ActivityLogEntry {
-  id: string;
-  icon: string;
-  tone: 'neutral' | 'success' | 'error';
-  messageKey: string;
-  messageParams?: Record<string, string | number>;
-  occurredAtKey: string;
+/** Only the fields that apply to the type are set. */
+export interface Activity {
+  type: 'COWS_ADDED' | 'MATING_CONFIRMED' | 'MATING_DISCARDED' | 'OUTCOME_LOGGED' | 'PLAN_COMPLETE' | 'PLAN_FAILED';
+  occurredAt: string;
+  actor: string | null;
+  herdName: string;
+  cowIdentifier: string | null;
+  bullName: string | null;
+  outcome: MatingOutcomeStatus | null;
+  count: number | null;
 }
 
-export interface GeneticProgressPoint {
-  monthLabel: string;
-  avgGeneticMerit: number;
+/** DashboardResponse of recommendation-api (HERD-6), limited to the herds the user can see. */
+export interface Dashboard {
+  totalCows: number;
+  cowsAddedLast30Days: number;
+  pendingDecisions: number;
+  pendingOutcomes: number;
+  latestPlans: HerdPlan[];
+  /** 12 months, oldest first. */
+  monthlyMatings: MonthlyMatings[];
+  /** Newest first. */
+  recentActivity: Activity[];
 }
 
 @Injectable({ providedIn: 'root' })
 export class DashboardService {
-  /** GET /api/dashboard/summary (mock — see class Javadoc). */
-  getSummary(): Observable<DashboardSummary> {
-    return of({
-      totalHerdSize: 420,
-      herdSizeDeltaMonth: 12,
-      avgGeneticMerit: 2840,
-      avgGeneticMeritDeltaYtd: 45,
-      pendingIntakes: 14,
-    });
-  }
+  private readonly http = inject(HttpClient);
 
-  /** GET /api/recommendations?status=DRAFT,SCORED,REVIEWED&groupBy=run (mock). */
-  getActiveRecommendations(): Observable<ActiveRecommendationSummary[]> {
-    return of([
-      {
-        id: '992A',
-        runLabel: 'Run ID: #992A',
-        groupName: 'Spring Heifer Group',
-        cowCount: 45,
-        sireCount: 3,
-        objectiveLabelKey: 'breedingObjective.milk',
-        matchRatePercent: 85,
-        confidence: 'high',
-      },
-      {
-        id: '991B',
-        runLabel: 'Run ID: #991B',
-        groupName: 'Problem Breeders',
-        cowCount: 12,
-        sireCount: 5,
-        objectiveLabelKey: 'breedingObjective.fertility',
-        matchRatePercent: 40,
-        confidence: 'review',
-      },
-    ]);
-  }
-
-  /** GET /api/backoffice/security-audit?limit=10 (mock). */
-  getRecentActivity(): Observable<ActivityLogEntry[]> {
-    return of<ActivityLogEntry[]>([
-      {
-        id: '1',
-        icon: 'science',
-        tone: 'neutral',
-        messageKey: 'dashboard.activity.genomicResults',
-        messageParams: { count: 14 },
-        occurredAtKey: 'dashboard.activity.hoursAgo',
-      },
-      {
-        id: '2',
-        icon: 'done_all',
-        tone: 'success',
-        messageKey: 'dashboard.activity.runApproved',
-        messageParams: { run: '#992A', user: 'J. Smith' },
-        occurredAtKey: 'dashboard.activity.yesterdayAt',
-      },
-      {
-        id: '3',
-        icon: 'warning',
-        tone: 'error',
-        messageKey: 'dashboard.activity.inbreedingAlert',
-        messageParams: { cow: '402', sire: '99' },
-        occurredAtKey: 'dashboard.activity.yesterdayAt',
-      },
-    ]);
-  }
-
-  /** GET /api/dashboard/genetic-progress?months=12 (mock 12-month "genetic progress" trend). */
-  getGeneticProgressTrend(): Observable<GeneticProgressPoint[]> {
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    const base = 2795;
-    return of(months.map((monthLabel, i) => ({ monthLabel, avgGeneticMerit: base + Math.round(i * 4.1 + (i % 3) * 2) })));
+  get(): Observable<Dashboard> {
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone ?? 'UTC';
+    return this.http.get<Dashboard>(`${environment.apiBaseUrl}/dashboard`, { params: { zone } });
   }
 }

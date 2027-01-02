@@ -6,19 +6,51 @@
         <p class="font-body-md text-body-md text-on-surface-variant mt-1">{{ 'programConfig.subtitle' | transloco }}</p>
       </div>
       <div class="flex gap-3">
-        <button type="button" (click)="discard()" class="px-4 py-2 border border-outline text-on-surface rounded-md font-body-md hover:bg-surface-container transition-colors">
+        <button type="button" [disabled]="!dirty() || saving()" (click)="discard()" class="disabled:opacity-60 px-4 py-2 border border-outline text-on-surface rounded-md font-body-md hover:bg-surface-container transition-colors">
           {{ 'programConfig.discardChanges' | transloco }}
         </button>
-        <button type="button" [disabled]="saving()" (click)="save()" class="px-4 py-2 bg-secondary text-on-secondary rounded-md font-body-md hover:opacity-90 transition-colors shadow-sm disabled:opacity-60">
+        <button type="button" [disabled]="!canSave()" (click)="save()" class="px-4 py-2 bg-secondary text-on-secondary rounded-md font-body-md hover:opacity-90 transition-colors shadow-sm disabled:opacity-60">
           {{ 'programConfig.saveConfiguration' | transloco }}
         </button>
       </div>
     </div>
 
-    @if (conflictMessage()) {
-      <div class="mb-md p-sm rounded bg-error-container text-on-error-container text-body-sm">{{ conflictMessage()! | transloco }}</div>
+    @if (herds().length > 0) {
+      <div class="mb-lg flex flex-col gap-xs font-body-sm text-body-sm text-on-surface-variant max-w-[24rem]">
+        <label for="herd">{{ 'mating.herd' | transloco }}</label>
+        <select id="herd" name="herd" [ngModel]="herdId()" (ngModelChange)="selectHerd($event)" [disabled]="dirty() || saving()"
+          class="border border-outline-variant rounded px-sm py-sm text-on-surface bg-surface disabled:opacity-60">
+          @for (herd of herds(); track herd.id) {
+            <option [value]="herd.id">{{ herd.name }}{{ herd.status === 'INACTIVE' ? ' (' + ('programConfig.inactive' | transloco) + ')' : '' }}</option>
+          }
+        </select>
+        @if (dirty()) {
+          <p>{{ 'programConfig.unsavedHerd' | transloco }}</p>
+        }
+      </div>
     }
 
+    @if (conflict()) {
+      <div role="alert" class="mb-md p-sm rounded bg-error-container text-on-error-container text-body-sm">{{ 'programConfig.conflictReloading' | transloco }}</div>
+    }
+    @if (saved() && !dirty()) {
+      <div role="status" class="mb-md p-sm rounded bg-secondary-container text-on-secondary-container text-body-sm">{{ 'programConfig.saved' | transloco }}</div>
+    }
+    @if (error()) {
+      <div class="mb-md flex items-center gap-md">
+        <p role="alert" class="font-body-md text-body-md text-error">{{ error() | errorMessage }}</p>
+        @if (!config()) {
+          <button type="button" (click)="retry()" class="font-body-md text-body-md font-bold text-primary hover:underline">{{ 'mating.retry' | transloco }}</button>
+        }
+      </div>
+    }
+    @if (loading()) {
+      <p class="font-body-md text-body-md text-on-surface-variant">{{ 'common.loading' | transloco }}</p>
+    } @else if (herds().length === 0 && !error()) {
+      <p class="font-body-md text-body-md text-on-surface-variant">{{ 'programConfig.noHerds' | transloco }}</p>
+    }
+
+    @if (config()) {
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-lg">
       <div class="lg:col-span-8 flex flex-col gap-lg">
         <div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-lg">
@@ -29,70 +61,113 @@
           <div class="space-y-xl mt-md">
             <div>
               <div class="flex justify-between items-center mb-sm">
-                <label class="font-body-md text-body-md font-semibold text-on-surface">{{ 'programConfig.inbreedingLimit' | transloco }}</label>
-                <span class="font-data-mono text-data-mono text-secondary bg-secondary-container/30 px-2 py-1 rounded">{{ inbreedingThreshold }}%</span>
+                <label for="inbreedingThreshold" class="font-body-md text-body-md font-semibold text-on-surface">{{ 'programConfig.inbreedingLimit' | transloco }}</label>
+                <span class="font-data-mono text-data-mono text-secondary bg-secondary-container/30 px-2 py-1 rounded">{{ inbreedingThreshold() }}%</span>
               </div>
               <p class="font-body-sm text-body-sm text-on-surface-variant mb-3">{{ 'programConfig.inbreedingLimitDesc' | transloco }}</p>
-              <input type="range" min="0" max="25" step="0.25" [(ngModel)]="inbreedingThreshold" name="inbreedingThreshold" class="w-full accent-secondary" />
+              <input id="inbreedingThreshold" type="range" min="0" max="25" step="0.25" [ngModel]="inbreedingThreshold()" (ngModelChange)="inbreedingThreshold.set($event)" name="inbreedingThreshold" class="w-full accent-secondary" />
               <div class="flex justify-between font-label-caps text-label-caps text-on-surface-variant mt-1"><span>0%</span><span>25%</span></div>
             </div>
-            <div class="pt-sm">
+            <div>
               <div class="flex justify-between items-center mb-sm">
-                <label class="font-body-md text-body-md font-semibold text-on-surface">{{ 'programConfig.reliabilityFloor' | transloco }}</label>
-                <span class="font-data-mono text-data-mono text-on-surface bg-surface-variant px-2 py-1 rounded">{{ reliabilityFloor }}%</span>
+                <label for="reliabilityFloor" class="font-body-md text-body-md font-semibold text-on-surface">{{ 'programConfig.reliabilityFloor' | transloco }}</label>
+                <span class="font-data-mono text-data-mono text-on-surface bg-surface-variant px-2 py-1 rounded">{{ reliabilityFloor() }}%</span>
               </div>
               <p class="font-body-sm text-body-sm text-on-surface-variant mb-3">{{ 'programConfig.reliabilityFloorDesc' | transloco }}</p>
-              <input type="range" min="0" max="100" step="1" [(ngModel)]="reliabilityFloor" name="reliabilityFloor" class="w-full accent-secondary" />
+              <input id="reliabilityFloor" type="range" min="0" max="100" step="1" [ngModel]="reliabilityFloor()" (ngModelChange)="reliabilityFloor.set($event)" name="reliabilityFloor" class="w-full accent-secondary" />
               <div class="flex justify-between font-label-caps text-label-caps text-on-surface-variant mt-1"><span>0%</span><span>100%</span></div>
+            </div>
+            <div>
+              <div class="flex justify-between items-center mb-sm">
+                <label for="youngSireFloor" class="font-body-md text-body-md font-semibold text-on-surface">{{ 'programConfig.youngSireFloor' | transloco }}</label>
+                <span class="font-data-mono text-data-mono text-on-surface bg-surface-variant px-2 py-1 rounded">{{ youngSireFloor() }}%</span>
+              </div>
+              <p class="font-body-sm text-body-sm text-on-surface-variant mb-3">{{ 'programConfig.youngSireFloorDesc' | transloco }}</p>
+              <input id="youngSireFloor" type="range" min="0" max="100" step="1" [ngModel]="youngSireFloor()" (ngModelChange)="youngSireFloor.set($event)" name="youngSireFloor" class="w-full accent-secondary" />
+              <div class="flex justify-between font-label-caps text-label-caps text-on-surface-variant mt-1"><span>0%</span><span>100%</span></div>
+              @if (!bandsValid()) {
+                <p role="alert" class="font-body-sm text-body-sm text-error mt-1">{{ 'programConfig.youngSireAboveFloor' | transloco }}</p>
+              }
             </div>
           </div>
         </div>
 
         <div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-lg">
-          <div class="flex items-center justify-between mb-md border-b border-surface-container-high pb-sm">
-            <div class="flex items-center gap-2">
-              <span class="material-symbols-outlined text-secondary">balance</span>
-              <h3 class="font-headline-sm text-headline-sm text-on-surface">{{ 'programConfig.objectiveWeights' | transloco }}</h3>
-            </div>
+          <div class="flex items-center gap-2 mb-md border-b border-surface-container-high pb-sm">
+            <span class="material-symbols-outlined text-secondary">balance</span>
+            <h3 class="font-headline-sm text-headline-sm text-on-surface">{{ 'programConfig.objectiveWeights' | transloco }}</h3>
           </div>
           <div class="grid grid-cols-2 sm:grid-cols-5 gap-sm mb-md">
-            @for (obj of objectiveCodes; track obj) {
-              <div
-                (click)="selectObjective(obj)"
+            @for (obj of objectives; track obj) {
+              <button
+                type="button"
+                (click)="activeObjective.set(obj)"
+                [attr.aria-pressed]="activeObjective() === obj"
                 class="border p-3 rounded-md text-center cursor-pointer transition-colors"
                 [class]="activeObjective() === obj ? 'border-2 border-secondary bg-secondary-container/10' : 'border-outline-variant hover:bg-surface-container'"
               >
-                <p class="font-headline-sm text-headline-sm" [class]="activeObjective() === obj ? 'text-secondary' : 'text-on-surface'">{{ 'breedingObjective.short.' + obj | transloco }}</p>
-                <p class="font-label-caps text-label-caps text-on-surface-variant mt-1">{{ 'breedingObjective.' + obj.toLowerCase() | transloco }}</p>
-              </div>
+                <span class="block font-headline-sm text-headline-sm" [class]="activeObjective() === obj ? 'text-secondary' : 'text-on-surface'">{{ 'breedingObjective.short.' + obj | transloco }}</span>
+                <span class="block font-label-caps text-label-caps text-on-surface-variant mt-1">{{ 'breedingObjective.' + obj.toLowerCase() | transloco }}</span>
+              </button>
             }
           </div>
+          @if (activeObjective() === 'SHOW') {
+            <div class="flex flex-col gap-xs font-body-sm text-body-sm text-on-surface-variant max-w-[24rem] mb-md">
+              <label for="showCountry">{{ 'programConfig.showCountry' | transloco }}</label>
+              <select id="showCountry" name="showCountry" [ngModel]="showCountry()" (ngModelChange)="showCountry.set($event)"
+                class="border border-outline-variant rounded px-sm py-sm text-on-surface bg-surface">
+                @for (country of countries(); track country.countryCode) {
+                  <option [value]="country.countryCode">{{ countryName(country.countryCode) }}</option>
+                }
+              </select>
+            </div>
+          }
           <div class="bg-surface p-4 rounded border border-surface-container-high mt-4">
-            <h4 class="font-body-md text-body-md font-semibold mb-3">{{ 'programConfig.tpiDistribution' | transloco }}</h4>
-            <app-echart [options]="chartOptions()" [height]="140" />
+            <h4 class="font-body-md text-body-md font-semibold">{{ 'programConfig.weightsOf' | transloco: { objective: ('mating.objective.' + activeObjective() + '.title' | transloco) } }}</h4>
+            @if (weightsAwaitSave()) {
+              <p class="font-body-sm text-body-sm text-on-surface-variant mt-xs">{{ 'programConfig.weightsAfterSaving' | transloco }}</p>
+            } @else {
+              <p class="font-body-sm text-body-sm text-on-surface-variant mb-3">
+                {{ (weightSource() === 'own' ? 'programConfig.weightsOwn' : weightSource() === 'country' ? 'programConfig.weightsCountry' : 'programConfig.weightsDefault') | transloco }}
+              </p>
+              <ul class="space-y-xs" data-testid="weights">
+                @for (w of weights(); track w.code) {
+                  <li class="grid grid-cols-[minmax(0,12rem)_1fr_3.5rem] items-center gap-sm font-body-sm text-body-sm text-on-surface">
+                    <span>{{ nameKey(w.code) | transloco }}</span>
+                    <span class="bg-surface-container h-2 rounded-full overflow-hidden"><span class="block h-full bg-secondary" [style.width.%]="w.percent"></span></span>
+                    <span class="font-data-mono text-data-mono text-right">{{ w.percent }}%</span>
+                  </li>
+                }
+              </ul>
+            }
           </div>
         </div>
       </div>
 
       <div class="lg:col-span-4 flex flex-col gap-lg">
-        <div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-lg h-full">
+        <div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-lg">
           <div class="flex items-center gap-2 mb-md border-b border-surface-container-high pb-sm">
             <span class="material-symbols-outlined text-on-surface-variant">history</span>
             <h3 class="font-headline-sm text-headline-sm text-on-surface">{{ 'programConfig.configHistory' | transloco }}</h3>
           </div>
-          <div class="relative pl-4 border-l-2 border-surface-container-high space-y-6 mt-4">
+          @if (history().length === 0) {
+            <p class="font-body-sm text-body-sm text-on-surface-variant">{{ 'programConfig.noHistory' | transloco }}</p>
+          } @else {
+          <ul class="relative pl-4 border-l-2 border-surface-container-high space-y-6 mt-4" data-testid="config-history">
             @for (entry of history(); track entry.id) {
-              <div class="relative">
+              <li class="relative">
                 <div class="absolute w-3 h-3 bg-secondary rounded-full -left-[23px] top-1 border-2 border-surface-container-lowest"></div>
                 <p class="font-body-sm text-body-sm text-on-surface">
-                  {{ 'programConfig.history.changeLine' | transloco: { field: entry.field, oldValue: entry.oldValue, newValue: entry.newValue } }}
+                  {{ 'programConfig.changeLine' | transloco: { field: ('programConfig.field.' + entry.field | transloco), oldValue: historyValue(entry, entry.oldValue), newValue: historyValue(entry, entry.newValue) } }}
                 </p>
-                <p class="font-label-caps text-label-caps text-on-surface-variant mt-1">{{ entry.changedByName }} • {{ entry.changedAtLabel | transloco }}</p>
-              </div>
+                <p class="font-body-sm text-body-sm text-on-surface-variant mt-1 break-words">{{ historyAuthor(entry) }} • {{ date(entry.changedAt) }}</p>
+              </li>
             }
-          </div>
+          </ul>
+          }
         </div>
       </div>
     </div>
+    }
   </main>
 }

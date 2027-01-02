@@ -1,88 +1,92 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, catchError, of } from 'rxjs';
+import { Observable, catchError, map, of, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { ObjectiveCode } from '../../shared/mating/mating-api.service';
 
-export type BreedingObjectiveCode = 'TPI' | 'FERTILITY' | 'HEALTH' | 'MILK' | 'SHOW';
+export type TraitWeights = Record<string, number>;
 
-/** ProgramConfig (docs/moomatch-HLD.md Data Model → Program Configuration), BO-CFG-1..3. */
+/** ProgramConfigResponse of backoffice-service (BO-CFG-1..3). Thresholds are fractions: 0.0625 is 6.25%. */
 export interface ProgramConfig {
   herdId: string;
   inbreedingThreshold: number;
   reliabilityFloor: number;
-  objectiveWeightOverrides: Record<string, Record<string, number>> | null;
+  youngSireFloor: number;
+  objectiveWeightOverrides: Partial<Record<ObjectiveCode, TraitWeights>> | null;
+  showWeightsCountry: string;
+  /** SHOW weights of showWeightsCountry. */
+  showTraitWeights: TraitWeights;
   version: number;
 }
 
 export interface UpdateProgramConfigRequest {
   inbreedingThreshold: number;
   reliabilityFloor: number;
-  objectiveWeightOverrides: Record<string, Record<string, number>> | null;
+  youngSireFloor: number;
+  /** Replaces the stored ones, so send back those that were loaded. */
+  objectiveWeightOverrides: ProgramConfig['objectiveWeightOverrides'];
+  showWeightsCountry: string;
   expectedVersion: number;
 }
 
-/** ProgramConfigChangeLog (docs/moomatch-HLD.md), BO-CFG-4. */
-export interface ProgramConfigChangeLogEntry {
+/** ProgramConfigChangeLog (BO-CFG-4), newest first. */
+export interface ProgramConfigChange {
   id: string;
   field: string;
   oldValue: string;
   newValue: string;
-  changedByName: string;
-  changedAtLabel: string;
+  /** User id; see userEmails(). */
+  changedBy: string;
+  changedAt: string;
 }
 
-const MOCK_CONFIG: ProgramConfig = {
-  herdId: 'herd-1',
-  inbreedingThreshold: 6.25,
-  reliabilityFloor: 65,
-  objectiveWeightOverrides: null,
-  version: 3,
-};
+export interface ShowCountry {
+  countryCode: string;
+  countryName: string;
+}
 
-/** Thrown when the backend rejects an update with HTTP 409 (stale version). */
+/** The backend rejected the update because someone saved after this screen loaded (HTTP 409). */
 export class ConfigConflictError extends Error {}
 
 @Injectable({ providedIn: 'root' })
 export class ProgramConfigService {
   private readonly http = inject(HttpClient);
+  private readonly base = `${environment.apiBaseUrl}/backoffice`;
 
-  /** GET /api/backoffice/herds/{herdId}/program-config — real call, mock fallback (BO-CFG-1/2/3). */
   get(herdId: string): Observable<ProgramConfig> {
-    return this.http
-      .get<ProgramConfig>(`${environment.apiBaseUrl}/backoffice/herds/${herdId}/program-config`)
-      .pipe(catchError(() => of({ ...MOCK_CONFIG, herdId })));
+    return this.http.get<ProgramConfig>(`${this.base}/herds/${herdId}/program-config`);
   }
 
-  /**
-   * PUT /api/backoffice/herds/{herdId}/program-config — real call carrying `expectedVersion` for
-   * optimistic locking. On a genuine 409 from a live backend this rethrows a ConfigConflictError
-   * for the component to handle (reload + "someone else changed this" message per BO-CFG-1/2
-   * acceptance criteria); any other failure (e.g. backend not running locally) falls back to an
-   * in-memory mock "success" so the screen stays usable during local dev.
-   */
   update(herdId: string, request: UpdateProgramConfigRequest): Observable<ProgramConfig> {
-    return this.http.put<ProgramConfig>(`${environment.apiBaseUrl}/backoffice/herds/${herdId}/program-config`, request).pipe(
-      catchError((err) => {
-        if (err?.status === 409) {
-          throw new ConfigConflictError('Program configuration was changed by someone else.');
-        }
-        return of({
-          herdId,
-          inbreedingThreshold: request.inbreedingThreshold,
-          reliabilityFloor: request.reliabilityFloor,
-          objectiveWeightOverrides: request.objectiveWeightOverrides,
-          version: request.expectedVersion + 1,
-        });
-      }),
-    );
+    return this.http
+      .put<ProgramConfig>(`${this.base}/herds/${herdId}/program-config`, request)
+      .pipe(
+        catchError((err: unknown) =>
+          throwError(() => (err instanceof HttpErrorResponse && err.status === 409 ? new ConfigConflictError() : err)),
+        ),
+      );
   }
 
-  /** GET /api/backoffice/herds/{herdId}/program-config/history (mock — real endpoint exists but kept mocked for the trimmed timeline view). */
-  history(_herdId: string): Observable<ProgramConfigChangeLogEntry[]> {
-    return of([
-      { id: '1', field: 'inbreedingThreshold', oldValue: '6.0%', newValue: '6.25%', changedByName: 'Admin J. Doe', changedAtLabel: 'programConfig.history.daysAgo' },
-      { id: '2', field: 'objective', oldValue: '—', newValue: 'TPI', changedByName: 'System', changedAtLabel: 'programConfig.history.weeksAgo' },
-      { id: '3', field: 'reliabilityFloor', oldValue: '—', newValue: '65%', changedByName: 'Admin M. Smith', changedAtLabel: 'programConfig.history.monthAgo' },
-    ]);
+  history(herdId: string): Observable<ProgramConfigChange[]> {
+    return this.http.get<ProgramConfigChange[]>(`${this.base}/herds/${herdId}/program-config/history`);
+  }
+
+  /** Platform default weights of each objective. */
+  defaultWeights(): Observable<Map<ObjectiveCode, TraitWeights>> {
+    return this.http
+      .get<{ code: ObjectiveCode; traitWeights: TraitWeights }[]>(`${this.base}/breeding-objectives`)
+      .pipe(map((objectives) => new Map(objectives.map((o) => [o.code, o.traitWeights]))));
+  }
+
+  showCountries(): Observable<ShowCountry[]> {
+    return this.http.get<ShowCountry[]>(`${this.base}/show-weight-profiles`);
+  }
+
+  /** Emails by user id, to sign the history. Without them the history still shows, unsigned. */
+  userEmails(): Observable<Map<string, string>> {
+    return this.http.get<{ id: string; email: string }[]>(`${this.base}/users`).pipe(
+      map((users) => new Map(users.map((u) => [u.id, u.email]))),
+      catchError(() => of(new Map<string, string>())),
+    );
   }
 }
